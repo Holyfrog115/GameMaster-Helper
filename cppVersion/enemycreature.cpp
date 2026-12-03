@@ -114,14 +114,10 @@ void EnemyCreature::TakeDamage(int damage)
     {
         throw DeadCreatureException(GetName());
     }
-    if (GetCurrentHp() - damage <= 0)
+    BaseCreature::TakeDamage(damage);
+    if (GetCurrentHp() == 0)
     {
-        BaseCreature::TakeDamage(damage);
         std::cout << GetName() << " погиб.\n";
         m_isDefeated = true;
-    }
-    else
-    {
-        BaseCreature::TakeDamage(damage);
     }
 }
