@@ -73,4 +73,5 @@ public:
     void TakeTurn() override;
 
     bool operator==(const EnemyCreature& other) const;
+    std::string Describe() const override;
 };

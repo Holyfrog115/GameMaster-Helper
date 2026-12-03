@@ -201,3 +201,9 @@ bool PlayerCharacter::operator==(const PlayerCharacter& other) const
 
     return false;
 }
+
+std::string PlayerCharacter::Describe() const
+{
+    return "Персонаж игрока: " + GetName() + " (" + m_class + ", ур. " + std::to_string(m_level) +
+           ", HP: " + std::to_string(GetCurrentHp()) + "/" + std::to_string(GetMaxHp()) + ")";
+}

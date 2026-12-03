@@ -67,4 +67,5 @@ public:
     void Heal(int heal) override;
 
     bool operator==(const PlayerCharacter& other) const;
+    std::string Describe() const override;
 };

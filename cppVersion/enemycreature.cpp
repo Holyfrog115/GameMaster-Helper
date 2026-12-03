@@ -96,3 +96,10 @@ bool EnemyCreature::operator==(const EnemyCreature& other) const
 
     return false;
 }
+
+std::string EnemyCreature::Describe() const
+{
+    return "Вражеское существо: " + GetName() + " (" + m_type + ", ур.опасности: " + std::to_string(m_challengeRating) +
+           ", опыт за победу над врагом: " + std::to_string(m_xpReward) + ", HP: " + std::to_string(GetCurrentHp()) +
+           "/" + std::to_string(GetMaxHp()) + ")";
+}

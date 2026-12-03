@@ -138,4 +138,5 @@ public:
     virtual void TakeTurn() = 0;
     void PrintCategory() const;
     void SetDamagePolicy(std::unique_ptr<IDamagePolicy> policy);
+    virtual std::string Describe() const = 0;
 };
