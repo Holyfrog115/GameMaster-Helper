@@ -68,6 +68,7 @@ void EnemyCreature::TakeTurn()
     if (GetCurrentHp() == 0)
     {
         std::cout << GetName() << " погиб.\n";
+        m_isDefeated = true;
         // Награда за победу над врагом добавляется в результаты битвы в трекере ходов
         // После чего существо удаляется из трекера
     }
@@ -105,4 +106,22 @@ std::string EnemyCreature::Describe() const
         << ", опыт за победу над врагом: " << m_xpReward << ", HP: " << GetCurrentHp() << "/" << GetMaxHp() << ")";
 
     return oss.str();
+}
+
+void EnemyCreature::TakeDamage(int damage)
+{
+    if (IsDefeated())
+    {
+        throw DeadCreatureException(GetName());
+    }
+    if (GetCurrentHp() - damage <= 0)
+    {
+        BaseCreature::TakeDamage(damage);
+        std::cout << GetName() << " погиб.\n";
+        m_isDefeated = true;
+    }
+    else
+    {
+        BaseCreature::TakeDamage(damage);
+    }
 }
