@@ -12,7 +12,6 @@ private:
     int m_level;
     int m_successfulSavingThrows = 0;
     int m_failedSavingThrows     = 0;
-    bool m_isDead                = false;
     std::string m_class;
 
 public:
@@ -31,10 +30,7 @@ public:
     {
         return m_level;
     }
-    bool IsDead() const
-    {
-        return m_isDead;
-    }
+
     std::string GetClass() const
     {
         return m_class;
@@ -52,7 +48,7 @@ public:
         }
     }
 
-    void SetClass(std::string characterClass)
+    void SetClass(const std::string& characterClass)
     {
         m_class = characterClass;
     }

@@ -36,7 +36,7 @@ PlayerCharacter::PlayerCharacter(const PlayerCharacter& other)
     m_class                  = other.m_class;
     m_successfulSavingThrows = other.m_successfulSavingThrows;
     m_failedSavingThrows     = other.m_failedSavingThrows;
-    m_isDead                 = other.m_isDead;
+    m_isDefeated             = other.m_isDefeated;
     m_level                  = other.m_level;
     std::cout << "PlayerCharacter(const PlayerCharacter& other) -> объект скопирован\n";
 }
@@ -53,7 +53,7 @@ PlayerCharacter& PlayerCharacter::operator=(const PlayerCharacter& other)
     m_class                  = other.m_class;
     m_successfulSavingThrows = other.m_successfulSavingThrows;
     m_failedSavingThrows     = other.m_failedSavingThrows;
-    m_isDead                 = other.m_isDead;
+    m_isDefeated             = other.m_isDefeated;
     m_level                  = other.m_level;
 
     return *this;
@@ -103,7 +103,7 @@ void PlayerCharacter::PrintInfo() const
 
 void PlayerCharacter::TakeTurn()
 {
-    if (m_isDead)
+    if (IsDefeated())
     {
         return;
     }
@@ -133,7 +133,7 @@ void PlayerCharacter::TakeTurn()
         }
         else if (m_failedSavingThrows == 3)
         {
-            m_isDead = true;
+            m_isDefeated = true;
             std::cout << GetName() << " погиб.\n";
             // Удаляется из трекера
             return;
@@ -155,7 +155,7 @@ void PlayerCharacter::PrintCategory() const
 
 void PlayerCharacter::Heal(int heal)
 {
-    if (m_isDead)
+    if (IsDefeated())
     {
         throw DeadCreatureException(GetName());
     }
@@ -164,7 +164,7 @@ void PlayerCharacter::Heal(int heal)
 
 void PlayerCharacter::TakeDamage(int damage)
 {
-    if (m_isDead)
+    if (IsDefeated())
     {
         throw DeadCreatureException(GetName());
     }
@@ -179,7 +179,7 @@ void PlayerCharacter::TakeDamage(int damage)
                   << m_failedSavingThrows << "/3)\n";
         if (m_failedSavingThrows == 3)
         {
-            m_isDead = true;
+            m_isDefeated = true;
             std::cout << GetName() << " погиб.\n";
         }
     }
@@ -194,7 +194,8 @@ bool PlayerCharacter::operator==(const PlayerCharacter& other) const
     bool sameAttributes = (m_attributes == other.m_attributes) ||
                           (m_attributes && other.m_attributes && *m_attributes == *other.m_attributes);
     if (GetName() == other.GetName() && GetCurrentHp() == other.GetCurrentHp() && GetMaxHp() == other.GetMaxHp() &&
-        sameAttributes && m_level == other.GetLevel() && m_isDead == other.IsDead() && m_class == other.GetClass())
+        sameAttributes && m_level == other.GetLevel() && IsDefeated() == other.IsDefeated() &&
+        m_class == other.GetClass())
     {
         return true;
     }
