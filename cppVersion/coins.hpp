@@ -77,7 +77,7 @@ public:
 
     friend std::ostream& operator<<(std::ostream& out, Coins coins)
     {
-        return out << coins.m_copper / 100 << "ЗМ, " << coins.m_copper % 100 / 10 << "СМ, " << coins.m_copper % 10
-                   << "ММ";
+        return out << coins.m_copper / 100 << " ЗМ, " << coins.m_copper % 100 / 10 << " СМ, " << coins.m_copper % 10
+                   << " ММ";
     }
 };
