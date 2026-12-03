@@ -36,6 +36,7 @@ BaseCreature::BaseCreature(const BaseCreature& other)
     , m_maxHp{other.GetMaxHp()}
     , m_damagePolicy{other.m_damagePolicy ? other.m_damagePolicy->Clone() : std::make_unique<NormalDamagePolicy>()}
     , m_attributes{other.m_attributes}
+    , m_isDefeated{other.m_isDefeated}
 {
     ++s_creatureCount;
     std::cout << "BaseCreature(const BaseCreature& other) -> объект скопирован\n";
@@ -47,6 +48,7 @@ BaseCreature::BaseCreature(BaseCreature&& other) noexcept
     , m_currentHp{other.m_currentHp}
     , m_damagePolicy{std::move(other.m_damagePolicy)}
     , m_attributes{std::move(other.m_attributes)}
+    , m_isDefeated{other.m_isDefeated}
 {
     ++s_creatureCount;
     std::cout << "BaseCreature(BaseCreature&& other) -> объект перемещен\n";
@@ -64,6 +66,7 @@ BaseCreature& BaseCreature::operator=(const BaseCreature& other)
     m_maxHp        = other.m_maxHp;
     m_damagePolicy = other.m_damagePolicy ? other.m_damagePolicy->Clone() : std::make_unique<NormalDamagePolicy>();
     m_attributes   = other.m_attributes;
+    m_isDefeated   = other.m_isDefeated;
 
     return *this;
 }
@@ -104,6 +107,10 @@ void BaseCreature::SetDamagePolicy(std::unique_ptr<IDamagePolicy> policy)
 
 void BaseCreature::Heal(int heal)
 {
+    if (IsDefeated())
+    {
+        throw DeadCreatureException(GetName());
+    }
     if (heal < 0)
     {
         throw InvalidStatException("Значение исцеления не может быть отрицательным.");

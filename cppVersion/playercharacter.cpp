@@ -153,15 +153,6 @@ void PlayerCharacter::PrintCategory() const
     std::cout << "Категория: Персонаж игрока (" << m_class << ")\n";
 }
 
-void PlayerCharacter::Heal(int heal)
-{
-    if (IsDefeated())
-    {
-        throw DeadCreatureException(GetName());
-    }
-    BaseCreature::Heal(heal);
-}
-
 void PlayerCharacter::TakeDamage(int damage)
 {
     if (IsDefeated())
