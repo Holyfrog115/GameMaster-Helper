@@ -82,3 +82,17 @@ std::string EnemyCreature::GetLootDescription() const
     return "Награды за победу над " + GetName() + ":\n" + " - " + std::to_string(GetGoldReward()) + " золота\n" +
            " - " + std::to_string(GetXpReward()) + " опыта\n";
 }
+
+bool EnemyCreature::operator==(const EnemyCreature& other) const
+{
+    bool sameAttributes = (m_attributes == other.m_attributes) ||
+                          (m_attributes && other.m_attributes && *m_attributes == *other.m_attributes);
+    if (GetName() == other.GetName() && GetCurrentHp() == other.GetCurrentHp() && GetMaxHp() == other.GetMaxHp() &&
+        sameAttributes && m_challengeRating == other.GetChallengeRating() && m_xpReward == other.GetXpReward() &&
+        m_type == other.GetType())
+    {
+        return true;
+    }
+
+    return false;
+}

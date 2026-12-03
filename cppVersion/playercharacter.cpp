@@ -188,3 +188,16 @@ void PlayerCharacter::TakeDamage(int damage)
         BaseCreature::TakeDamage(damage);
     }
 }
+
+bool PlayerCharacter::operator==(const PlayerCharacter& other) const
+{
+    bool sameAttributes = (m_attributes == other.m_attributes) ||
+                          (m_attributes && other.m_attributes && *m_attributes == *other.m_attributes);
+    if (GetName() == other.GetName() && GetCurrentHp() == other.GetCurrentHp() && GetMaxHp() == other.GetMaxHp() &&
+        sameAttributes && m_level == other.GetLevel() && m_isDead == other.IsDead() && m_class == other.GetClass())
+    {
+        return true;
+    }
+
+    return false;
+}

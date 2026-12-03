@@ -71,4 +71,6 @@ public:
 
     void PrintInfo() const override;
     void TakeTurn() override;
+
+    bool operator==(const EnemyCreature& other) const;
 };

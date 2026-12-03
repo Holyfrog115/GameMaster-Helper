@@ -65,4 +65,6 @@ public:
     void PrintCategory() const;
     void TakeDamage(int damage) override;
     void Heal(int heal) override;
+
+    bool operator==(const PlayerCharacter& other) const;
 };
