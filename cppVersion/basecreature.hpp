@@ -140,3 +140,5 @@ public:
     void SetDamagePolicy(std::unique_ptr<IDamagePolicy> policy);
     virtual std::string Describe() const = 0;
 };
+
+std::ostream& operator<<(std::ostream& out, const BaseCreature& creature);

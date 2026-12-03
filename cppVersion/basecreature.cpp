@@ -144,3 +144,8 @@ void BaseCreature::PrintCategory() const
 {
     std::cout << "Категория: Базовое существо\n";
 }
+
+std::ostream& operator<<(std::ostream& out, const BaseCreature& creature)
+{
+    return out << creature.Describe();
+}
