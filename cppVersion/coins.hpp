@@ -1,6 +1,7 @@
 #pragma once
 #include "exceptions.hpp"
 #include <compare>
+#include <iostream>
 
 class Coins
 {
@@ -73,4 +74,10 @@ public:
     }
 
     auto operator<=>(const Coins& other) const = default;
+
+    friend std::ostream& operator<<(std::ostream& out, Coins coins)
+    {
+        return out << coins.m_copper / 100 << "ЗМ, " << coins.m_copper % 100 / 10 << "СМ, " << coins.m_copper % 10
+                   << "ММ";
+    }
 };
