@@ -2,6 +2,7 @@
 #include "attributes.hpp"
 #include "exceptions.hpp"
 #include <iostream>
+#include <sstream>
 #include <string>
 
 EnemyCreature::EnemyCreature(int str, int dex, int con, int intelligence, int wis, int cha, const std::string& name,
@@ -99,7 +100,9 @@ bool EnemyCreature::operator==(const EnemyCreature& other) const
 
 std::string EnemyCreature::Describe() const
 {
-    return "Вражеское существо: " + GetName() + " (" + m_type + ", ур.опасности: " + std::to_string(m_challengeRating) +
-           ", опыт за победу над врагом: " + std::to_string(m_xpReward) + ", HP: " + std::to_string(GetCurrentHp()) +
-           "/" + std::to_string(GetMaxHp()) + ")";
+    std::ostringstream oss;
+    oss << "Вражеское существо: " << GetName() << " (" << m_type << ", ур.опасности: " << m_challengeRating
+        << ", опыт за победу над врагом: " << m_xpReward << ", HP: " << GetCurrentHp() << "/" << GetMaxHp() << ")";
+
+    return oss.str();
 }
