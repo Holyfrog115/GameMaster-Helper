@@ -13,7 +13,7 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
     private DamagePolicy damagePolicy = new NormalDamagePolicy();
     private static int creatureCount = 0;
 
-    protected boolean isDefeated;
+    protected boolean isDefeated = false;
     protected Attributes attributes;
 
     public BaseCreature(String name, int maxHp, int strength, int dexterity, int constitution,
@@ -41,6 +41,7 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
         this.maxHp = other.getMaxHp();
         this.attributes = other.attributes;
         this.damagePolicy = other.damagePolicy;
+        this.isDefeated = other.isDefeated;
         creatureCount++;
 
         System.out.println("BaseCreature(const BaseCreature& other) -> объект скопирован");
