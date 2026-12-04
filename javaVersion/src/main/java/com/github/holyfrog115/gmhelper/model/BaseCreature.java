@@ -1,4 +1,5 @@
 package com.github.holyfrog115.gmhelper.model;
+import com.github.holyfrog115.gmhelper.exception.DeadCreatureException;
 import com.github.holyfrog115.gmhelper.exception.InvalidStatException;
 import com.github.holyfrog115.gmhelper.utils.DiceUtils;
 
@@ -56,6 +57,10 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
 
     public String getName() {
         return name;
+    }
+
+    public boolean isDefeated() {
+        return isDefeated;
     }
 
     public int getCurrentHp() {
@@ -156,6 +161,9 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
     public void heal(int heal) {
         if (heal < 0) {
             throw new InvalidStatException("Значение исцеления не может быть отрицательным.");
+        }
+        if (isDefeated) {
+            throw new DeadCreatureException(getName());
         }
         if (currentHp + heal > maxHp) {
             currentHp = maxHp;
