@@ -75,6 +75,10 @@ public:
     {
         return m_attributes->GetCharisma();
     }
+    const std::array<int, 6>& GetAttributeScores() const
+    {
+        return m_attributes->GetScores();
+    }
 
     void SetName(std::string name)
     {
