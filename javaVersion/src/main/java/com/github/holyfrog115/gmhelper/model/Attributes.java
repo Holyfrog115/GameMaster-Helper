@@ -108,7 +108,7 @@ public class Attributes implements AutoCloseable {
 
     private int validAttribute(int attribute) {
         if (attribute < 1 || attribute > 20) {
-            throw new InvalidStatException("Значение характеристики должно быть от 1 до 20 (передано: \" + attribute + \").");
+            throw new InvalidStatException("Значение характеристики должно быть от 1 до 20 (передано: " + attribute + ").");
         }
         return attribute;
     }
