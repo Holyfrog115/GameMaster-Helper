@@ -38,7 +38,7 @@ public:
     {
         if (count == 0)
         {
-            throw new InvalidStatException("Деление на 0");
+            throw InvalidStatException("Деление на 0");
         }
         m_copper /= count;
         return *this;
