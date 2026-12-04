@@ -4,6 +4,7 @@ import com.github.holyfrog115.gmhelper.exception.DeadCreatureException;
 import com.github.holyfrog115.gmhelper.exception.GameRuleException;
 import com.github.holyfrog115.gmhelper.exception.InvalidStatException;
 import com.github.holyfrog115.gmhelper.model.*;
+import com.github.holyfrog115.gmhelper.utils.MathUtils;
 
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -21,226 +22,102 @@ public class Main {
                 10, "Иван-Джон-Пьер", 6, 105, "Варвар");
         PlayerCharacter character3 = new PlayerCharacter(8, 8, 8, 15, 15,
                 12, "Нилбог", 4, 32, "Жрец");
-        System.out.println("Состояние после вызова методов класса PlayerCharacter, использующих объект класса Attributes:");
-        character1.takeDamage(1000);
-        character1.heal(10);
-        System.out.println(character1);
-        System.out.println("Модификатор силы объекта character2: " + character2.calculateModifier("str"));
-        System.out.println("Бросок инициативы объекта character3: " + character3.rollInitiative());
 
-        // Агрегация
-        System.out.println("\n--- АГРЕГАЦИЯ ---");
-        {
-            Party party = new Party(Arrays.asList(character1, character2, character3));
+        EnemyCreature goblin = new EnemyCreature(
+                12, 14, 10, 8, 8, 6, "Гоблин", 7, 0.25, 50, "Гуманоид"
+        );
+        EnemyCreature orc = new EnemyCreature(
+                16, 12, 16, 7, 11, 10, "Орк", 15, 0.5, 100, "Гуманоид"
+        );
 
-            System.out.println("Состав группы после создания:");
-            System.out.println(party);
+        System.out.println("\n--- ДЕМОНСТРАЦИОННАЯ ПРОГРАММА ДЛЯ ЛР6 ---");
 
-            party.removeCharacter(3);
-            System.out.println("Состав группы после удаления 3-го персонажа:");
-            System.out.println(party);
-            System.out.println("Средний уровень группы: " + party.calcAvgLevel());
-        }
-        System.out.println("Группа удалена, но персонажи существуют независимо. Имя первого: " + character1.getName());
+        System.out.println("1. ПЕРЕГРУЗКА МЕТОДОВ");
+        Party party = new Party();
+        // Перегрузка 1: добавление одного персонажа
+        party.addCharacter(character1);
+        // Перегрузка 2: добавление списка персонажей
+        party.addCharacter(List.of(character2, character3));
+        System.out.println(party);
 
-        // Ссылки и копии
-        System.out.println("\n--- ССЫЛКИ И КОПИИ ---");
-        PlayerCharacter character2Ref = character2;
-        System.out.println("Состояние до изменения через вторую переменную:");
-        System.out.println("character2:\n" + character2);
-        character2Ref.takeDamage(50);
-        character2Ref.setLevel(7);
-        System.out.println("Состояние после изменения через secondRef:");
-        System.out.println("character2:\n" + character2);
-        System.out.println("character2Ref:\n" + character2Ref);
-        System.out.println("Обе переменные указывают на один объект в куче: " + (character2 == character2Ref));
+        // Перегрузка 1: удаление по номеру в группе
+        party.removeCharacter(2);
+        // Перегрузка 2: удаление по ссылке на объект
+        party.removeCharacter(character1);
+        System.out.println(party);
 
-        // Освобождение ресурса без деструктора
-        System.out.println("\n--- Освобождение ресурса без деструктора ---");
-        try (PlayerCharacter characterTemp = new PlayerCharacter(10, 10, 10, 10, 10, 10,
-                "temp", 1, 10, "")) {}
+        System.out.println("\n2. МЕТОДЫ ВМЕСТО ОПЕРАТОРОВ");
+        Coins reward = new Coins(1, 5, 8);
+        Coins bonus = new Coins(0, 7, 5);
 
-        // РАБОТА СБОРЩИКА МУСОРА
-        System.out.println("\n--- РАБОТА СБОРЩИКА МУСОРА ---");
-        WeakReference<PlayerCharacter> watcher;
-        {
-            System.out.println("Создание объекта во внутреннем блоке");
-            PlayerCharacter characterTemp = new PlayerCharacter(10, 10, 10, 10, 10, 10,
-                    "temp", 1, 10, "");
-            watcher = new WeakReference<>(characterTemp);
-            characterTemp = null;
-            System.out.println("Выход из блока");
-        }
-        System.out.println((watcher.get() != null) + ": объект жив"); // true
-        System.out.println("На объект не указывают ссылки. Принудительный запуск сборщика мусора");
-        System.gc();
-        System.out.println((watcher.get() != null) + ": объект уничтожен"); // false
+        Coins total = reward.plus(bonus);
+        Coins diff = reward.minus(bonus);
+        Coins tripled = bonus.times(3);
+        Coins split = total.dividedBy(2);
 
-        // ДЕМОНСТРАЦИОННАЯ ПРОГРАММА: ПОЛИМОРФИЗМ, ПОВЕРХНОСТНОЕ И ГЛУБОКОЕ КОПИРОВАНИЕ
-        System.out.println("\n--- ДЕМОНСТРАЦИОННАЯ ПРОГРАММА ЛР 4 ---");
-        System.out.println("Количество существ: " + BaseCreature.getCreatureCount() + "\n");
+        System.out.println("reward: " + reward);
+        System.out.println("bonus: " + bonus);
+        System.out.println("reward + bonus: " + total);
+        System.out.println("reward - bonus: " + diff);
+        System.out.println("bonus * 3: " + tripled);
+        System.out.println("total / 2: " + split);
+        System.out.println("reward != bonus: " + !reward.equals(bonus));
+        System.out.println("total >= reward: " + (total.compareTo(reward) >= 0));
 
-        {
-            List<BaseCreature> creatures = new ArrayList<>();
-            creatures.add(new PlayerCharacter(12, 14, 13, 10, 11, 16,
-                    "Богдан Милорад Тихоншвили", 3, 24, "Колдун"));
-            creatures.add(new EnemyCreature(10, 14, 10, 8, 8, 6,
-                    "Гоблин", 7, 0.25, 50, "Гуманоид"));
-            creatures.add(new EnemyCreature());
+        System.out.println("\n3. ДОСТУП В ПРЕДЕЛАХ ПАКЕТА (АНАЛОГ friend) И ПОЛИМОРФНЫЙ toString()");
+        // CoinsFormatter лежит в том же пакете model и имеет доступ к getTotalCopper()
+        System.out.println("Кошелёк: " + CoinsFormatter.formatDetailed(bonus) + " | Награда: " + reward);
 
-            for (BaseCreature creature : creatures) {
-                System.out.println(creature);
-                creature.takeTurn();
-                System.out.println();
-            }
-
-            // Клонирование через переопределённый метод clone()
-            creatures.add(creatures.get(0).clone()); // Глубокая копия (PlayerCharacter)
-            creatures.add(creatures.get(1).clone()); // Поверхностная копия (EnemyCreature)
-            System.out.println("Существ после клонирования: " + BaseCreature.getCreatureCount());
-
-            creatures.get(3).setStrength(20); // Изменение силы у клона игрока
-            creatures.get(4).setStrength(20); // Изменение силы у клона врага
-
-            System.out.println("Значение силы после ее изменения у копий:");
-            System.out.println("Игрок - оригинал: " + creatures.get(0).getStrength()
-                    + ", копия: " + creatures.get(3).getStrength());
-            System.out.println("Враг - оригинал: " + creatures.get(1).getStrength()
-                    + ", копия: " + creatures.get(4).getStrength() + "\n");
+        // Полиморфный вывод через список базового типа BaseCreature (вызывается переопределённый toString())
+        List<BaseCreature> creatures = List.of(character1, character2, goblin, orc);
+        for (BaseCreature creature : creatures) {
+            System.out.println(creature);
         }
 
-        // РАБОТА СО СТРОКАМИ И ССЫЛКОЙ THIS
-        System.out.println("--- РАБОТА СО СТРОКАМИ И ССЫЛКОЙ THIS ---");
-        {
-            PlayerCharacter member = new PlayerCharacter(12, 10, 12, 10, 10, 10,
-                    "Иван-Джон-Константин-Пьер-Маркус-Роман I", 4, 30, "Плут");
-            Party party = new Party(member);
-            System.out.println(party);
+        System.out.println("\n4. ОБОБЩЁННЫЙ МЕТОД");
+        character1.takeDamage(15);
+        // Вызов с int - процент оставшегося HP
+        double hpPercent = MathUtils.calculatePercent(character1.getCurrentHp(), character1.getMaxHp());
+        System.out.printf("HP %s: %.1f%%\n", character1.getName(), hpPercent);
 
-            System.out.println("Поиск по подстроке \"Пьер\" (contains): " + party.searchCharacter("Пьер"));
-            System.out.println("Поиск по полному имени \"Пьер\" (equals): " + party.searchCharacterByFullName("Пьер"));
+        // Вызов с double - доля CR врага от суммарного CR столкновения
+        double totalCr = goblin.getChallengeRating() + orc.getChallengeRating();
+        double crShare = MathUtils.calculatePercent(orc.getChallengeRating(), totalCr);
+        System.out.printf("Доля CR %s: %.1f%%\n", orc.getName(), crShare);
 
-            member.leaveParty(party);
-            System.out.println(party);
-        }
+        // Недопустимые типы — ошибки компиляции (не наследуются от Number):
+        // MathUtils.calculatePercent("10", "20");
 
-        System.out.println("\n--- ДЕМОНСТРАЦИОННАЯ ПРОГРАММА ЛР 5 ---");
-        EnemyCreature goblin = new EnemyCreature(10, 14, 10, 8, 8, 6, "Гоблин", 7, 0.25, 50, "Гуманоид");
-        TreasureChest chest = new TreasureChest("Древний сундук", 120, 20);
-        Party lab5Party = new Party(List.of(character1, character2, character3));
+        System.out.println("\n5. ОБОБЩЁННЫЙ КЛАСС И ОБОБЩЁННЫЙ МЕТОД ВНУТРИ НЕГО");
+        TurnTracker<PlayerCharacter> heroesTurn = new TurnTracker<>("Фаза героев");
+        heroesTurn.add(character1, 16);
+        heroesTurn.add(character2, 12);
 
-        System.out.println("\nРабота интерфейса Lootable:");
-        List<Lootable> lootSources = List.of(goblin, chest);
-        for (Lootable source : lootSources) {
-            lab5Party.distributeReward(source);
-            System.out.println();
-        }
+        // Точный тип PlayerCharacter - getLevel() доступен напрямую без приведения типов
+        System.out.println(heroesTurn.getName() + " (" + heroesTurn.size() + " уч.) - первый: "
+                + heroesTurn.get(0).getName() + ", ур. " + heroesTurn.get(0).getLevel());
 
-        // Раннее и позднее связывание
-        System.out.println("Раннее и позднее связывание:");
-        BaseCreature hero = new PlayerCharacter(
-                12, 14, 13, 10, 11, 16, "Богдан Милорад Тихоншвили", 3, 24, "Колдун");
+        TurnTracker<EnemyCreature> enemiesTurn = new TurnTracker<>("Фаза врагов");
+        enemiesTurn.add(goblin, 18);
+        enemiesTurn.add(orc, 10);
 
-        System.out.println("\nВызов через ссылку BaseCreature static-метода (раннее связывание):");
-        hero.printCategory();
-        System.out.println("Вызов через ссылку BaseCreature переопределенного метода (позднее связывание):");
-        hero.takeTurn();
-        System.out.println();
+        // Точный тип EnemyCreature - getChallengeRating() доступен напрямую без приведения типов
+        System.out.println(enemiesTurn.getName() + " (" + enemiesTurn.size() + " уч.) - первый: "
+                + enemiesTurn.get(0).getName() + ", CR " + enemiesTurn.get(0).getChallengeRating());
 
-        // Проверка типа во время выполнения
-        List<BaseCreature> battlefield = new ArrayList<>();
-        battlefield.add(new PlayerCharacter(
-                12, 14, 13, 10, 11, 16, "Богдан Милорад Тихоншвили", 3, 24, "Колдун"));
-        battlefield.add(new EnemyCreature(10, 14, 10, 8, 8, 6, "Гоблин", 7, 0.25, 50, "Гуманоид"));
-        battlefield.add(new EnemyCreature(16, 12, 16, 7, 11, 10, "Орк", 15, 0.5, 100, "Гуманоид"));
+        // Обобщённый метод mergeFrom<U extends T>
+        TurnTracker<BaseCreature> combat = new TurnTracker<>("Засада в лесу");
+        combat.mergeFrom(heroesTurn);
+        combat.mergeFrom(enemiesTurn);
 
-        System.out.println("\nПроверка типа во время выполнения (instanceof):");
-        for (BaseCreature creature : battlefield) {
-            if (creature instanceof Lootable lootable) {
-                lab5Party.distributeReward(lootable);
-            } else {
-                System.out.println(creature.getName() + " не реализует Lootable. Добычи нет.");
-            }
-        }
+        System.out.println("Всего в общем трекере \"" + combat.getName() + "\": "
+                + combat.getEntries().size() + " уч.");
 
-        // Стандартный интерфейс Comparable - сортировка существ по имени
-        System.out.println("\nСортировка существ по имени (Comparable):");
-        Collections.sort(battlefield);
-        for (BaseCreature creature : battlefield) {
-            System.out.println(" - " + creature.getName());
-        }
-
-        // Конфигурирование (Strategy)
-        System.out.println("\nКонфигурирование:");
-        PlayerCharacter barbarian = new PlayerCharacter(16, 12, 16, 8, 10, 10, "Грог", 5, 60, "Варвар");
-
-        barbarian.takeDamage(15);
-        System.out.println("Текущее HP: " + barbarian.getCurrentHp());
-
-        // Динамическая смена поведения
-        barbarian.setDamagePolicy(new ResistanceDamagePolicy());
-        barbarian.takeDamage(15);
-        System.out.println("Текущее HP: " + barbarian.getCurrentHp());
-
-        // Динамическая смена поведения
-        barbarian.setDamagePolicy(new VulnerabilityDamagePolicy());
-        barbarian.takeDamage(15);
-        System.out.println("Текущее HP: " + barbarian.getCurrentHp());
-
-        // Исключения
-        System.out.println("\nИсключения:");
-        try (PlayerCharacter testHero = new PlayerCharacter(14, 12, 14, 10, 10, 12, "Грог", 19, 45, "Воин")) {
-
-            // 1. Успешное действие
-            try {
-                testHero.levelUp();
-                testHero.takeDamage(10);
-                testHero.heal(5);
-                System.out.println("Успешно: уровень " + testHero.getLevel() + ", HP " + testHero.getCurrentHp());
-            } catch (Exception e) {
-                System.out.println("Неожиданная ошибка: " + e.getMessage());
-            }
-
-            // Перехват нарушений правил
-            System.out.println("\nПовышение уровня выше 20:");
-            try {
-                testHero.levelUp();
-            } catch (GameRuleException e) {
-                System.out.println("GameRuleException: " + e.getMessage());
-            }
-
-            System.out.println("\nУстановка показателя силы = 25:");
-            try {
-                testHero.setStrength(25);
-            } catch (InvalidStatException e) {
-                System.out.println("InvalidStatException: " + e.getMessage());
-            }
-
-            System.out.println("\nОтрицательный урон:");
-            try {
-                testHero.takeDamage(-1);
-            } catch (InvalidStatException e) {
-                System.out.println("InvalidStatException: " + e.getMessage());
-            }
-
-            System.out.println();
-
-            while (!testHero.isDead()) {
-                testHero.takeDamage(1000);
-                testHero.takeDamage(1000);
-                testHero.takeDamage(1000);
-                testHero.takeDamage(1000);
-                testHero.takeTurn();
-            }
-
-            System.out.println("\nПопытка исцелить мертвого персонажа:");
-            try {
-                testHero.heal(1);
-            } catch (DeadCreatureException e) {
-                System.out.println("DeadCreatureException: " + e.getMessage());
-            } finally {
-                System.out.println("Блок finally выполнен независимо от исхода.");
-            }
-        }
+        combat.runRound();
+        goblin.takeDamage(100);
+        combat.removeDefeated();
+        System.out.println("После раунда " + combat.getRound()
+                + " и удаления поверженных осталось участников: " + combat.size());
+        combat.runRound();
     }
 }
