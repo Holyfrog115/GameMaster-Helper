@@ -2,6 +2,8 @@ package com.github.holyfrog115.gmhelper.model;
 
 import com.github.holyfrog115.gmhelper.exception.InvalidStatException;
 
+import java.util.Objects;
+
 public class EnemyCreature extends BaseCreature implements Lootable {
     private double challengeRating;
     private int xpReward;
@@ -121,5 +123,24 @@ public class EnemyCreature extends BaseCreature implements Lootable {
                  - %d золота
                  - %d опыта
                 """.formatted(getName(), getGoldReward(), getXpReward());
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (!super.equals(obj)) {
+            return false;
+        }
+        EnemyCreature other = (EnemyCreature) obj;
+        return Double.compare(challengeRating, other.challengeRating) == 0
+                && xpReward == other.xpReward
+                && Objects.equals(type, other.type);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), challengeRating, xpReward, type);
     }
 }

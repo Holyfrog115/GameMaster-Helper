@@ -2,6 +2,7 @@ package com.github.holyfrog115.gmhelper.model;
 import com.github.holyfrog115.gmhelper.exception.InvalidStatException;
 import com.github.holyfrog115.gmhelper.utils.DiceUtils;
 
+import java.util.Objects;
 import java.util.concurrent.CompletionService;
 
 public abstract class BaseCreature implements Comparable<BaseCreature> {
@@ -11,6 +12,7 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
     private DamagePolicy damagePolicy = new NormalDamagePolicy();
     private static int creatureCount = 0;
 
+    protected boolean isDefeated;
     protected Attributes attributes;
 
     public BaseCreature(String name, int maxHp, int strength, int dexterity, int constitution,
@@ -195,5 +197,26 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
     @Override
     public int compareTo(BaseCreature other) {
         return this.name.compareTo(other.name);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+        BaseCreature other = (BaseCreature) obj;
+        return currentHp == other.currentHp
+                && maxHp == other.maxHp
+                && isDefeated == other.isDefeated
+                && Objects.equals(name, other.name)
+                && Objects.equals(attributes, other.attributes);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, currentHp, maxHp, isDefeated, attributes);
     }
 }

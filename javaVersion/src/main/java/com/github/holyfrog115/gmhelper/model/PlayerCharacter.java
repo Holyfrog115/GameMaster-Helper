@@ -136,18 +136,20 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
 
     @Override
     public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (obj == null || getClass() != obj.getClass()) return false;
-        PlayerCharacter character = (PlayerCharacter) obj;
-        return level == character.level
-                && getMaxHp() == character.getMaxHp()
-                && Objects.equals(getName(), character.getName())
-                && Objects.equals(characterClass, character.characterClass);
+        if (this == obj) {
+            return true;
+        }
+        if (!super.equals(obj)) {
+            return false;
+        }
+        PlayerCharacter other = (PlayerCharacter) obj;
+        return level == other.level
+                && Objects.equals(characterClass, other.characterClass);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(getName(), level, getMaxHp(), characterClass);
+        return Objects.hash(super.hashCode(), level, characterClass);
     }
 
     public static void printCategory() {
