@@ -2,6 +2,7 @@
 #include "attributes.hpp"
 #include "exceptions.hpp"
 #include <iostream>
+#include <sstream>
 #include <string>
 
 EnemyCreature::EnemyCreature(int str, int dex, int con, int intelligence, int wis, int cha, const std::string& name,
@@ -67,6 +68,7 @@ void EnemyCreature::TakeTurn()
     if (GetCurrentHp() == 0)
     {
         std::cout << GetName() << " погиб.\n";
+        m_isDefeated = true;
         // Награда за победу над врагом добавляется в результаты битвы в трекере ходов
         // После чего существо удаляется из трекера
     }
@@ -81,4 +83,41 @@ std::string EnemyCreature::GetLootDescription() const
 {
     return "Награды за победу над " + GetName() + ":\n" + " - " + std::to_string(GetGoldReward()) + " золота\n" +
            " - " + std::to_string(GetXpReward()) + " опыта\n";
+}
+
+bool EnemyCreature::operator==(const EnemyCreature& other) const
+{
+    bool sameAttributes = (m_attributes == other.m_attributes) ||
+                          (m_attributes && other.m_attributes && *m_attributes == *other.m_attributes);
+    if (GetName() == other.GetName() && GetCurrentHp() == other.GetCurrentHp() && GetMaxHp() == other.GetMaxHp() &&
+        sameAttributes && m_challengeRating == other.GetChallengeRating() && m_xpReward == other.GetXpReward() &&
+        m_type == other.GetType())
+    {
+        return true;
+    }
+
+    return false;
+}
+
+std::string EnemyCreature::Describe() const
+{
+    std::ostringstream oss;
+    oss << "Вражеское существо: " << GetName() << " (" << m_type << ", ур.опасности: " << m_challengeRating
+        << ", опыт за победу над врагом: " << m_xpReward << ", HP: " << GetCurrentHp() << "/" << GetMaxHp() << ")";
+
+    return oss.str();
+}
+
+void EnemyCreature::TakeDamage(int damage)
+{
+    if (IsDefeated())
+    {
+        throw DeadCreatureException(GetName());
+    }
+    BaseCreature::TakeDamage(damage);
+    if (GetCurrentHp() == 0)
+    {
+        std::cout << GetName() << " погиб.\n";
+        m_isDefeated = true;
+    }
 }
