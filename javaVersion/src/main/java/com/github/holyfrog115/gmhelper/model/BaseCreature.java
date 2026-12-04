@@ -1,7 +1,9 @@
 package com.github.holyfrog115.gmhelper.model;
+import com.github.holyfrog115.gmhelper.exception.DeadCreatureException;
 import com.github.holyfrog115.gmhelper.exception.InvalidStatException;
 import com.github.holyfrog115.gmhelper.utils.DiceUtils;
 
+import java.util.Objects;
 import java.util.concurrent.CompletionService;
 
 public abstract class BaseCreature implements Comparable<BaseCreature> {
@@ -11,6 +13,7 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
     private DamagePolicy damagePolicy = new NormalDamagePolicy();
     private static int creatureCount = 0;
 
+    protected boolean isDefeated = false;
     protected Attributes attributes;
 
     public BaseCreature(String name, int maxHp, int strength, int dexterity, int constitution,
@@ -38,6 +41,7 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
         this.maxHp = other.getMaxHp();
         this.attributes = other.attributes;
         this.damagePolicy = other.damagePolicy;
+        this.isDefeated = other.isDefeated;
         creatureCount++;
 
         System.out.println("BaseCreature(const BaseCreature& other) -> объект скопирован");
@@ -54,6 +58,10 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
 
     public String getName() {
         return name;
+    }
+
+    public boolean isDefeated() {
+        return isDefeated;
     }
 
     public int getCurrentHp() {
@@ -155,6 +163,9 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
         if (heal < 0) {
             throw new InvalidStatException("Значение исцеления не может быть отрицательным.");
         }
+        if (isDefeated) {
+            throw new DeadCreatureException(getName());
+        }
         if (currentHp + heal > maxHp) {
             currentHp = maxHp;
         } else {
@@ -195,5 +206,26 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
     @Override
     public int compareTo(BaseCreature other) {
         return this.name.compareTo(other.name);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+        BaseCreature other = (BaseCreature) obj;
+        return currentHp == other.currentHp
+                && maxHp == other.maxHp
+                && isDefeated == other.isDefeated
+                && Objects.equals(name, other.name)
+                && Objects.equals(attributes, other.attributes);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name, currentHp, maxHp, isDefeated, attributes);
     }
 }

@@ -2,6 +2,8 @@ package com.github.holyfrog115.gmhelper.model;
 
 import com.github.holyfrog115.gmhelper.exception.InvalidStatException;
 
+import java.util.Objects;
+
 public class Attributes implements AutoCloseable {
     private int strength;
     private int dexterity;
@@ -106,7 +108,7 @@ public class Attributes implements AutoCloseable {
 
     private int validAttribute(int attribute) {
         if (attribute < 1 || attribute > 20) {
-            throw new InvalidStatException("Значение характеристики должно быть от 1 до 20 (передано: \" + attribute + \").");
+            throw new InvalidStatException("Значение характеристики должно быть от 1 до 20 (передано: " + attribute + ").");
         }
         return attribute;
     }
@@ -119,5 +121,27 @@ public class Attributes implements AutoCloseable {
            +-----+-----+-----+-----+-----+-----+
            | %3d | %3d | %3d | %3d | %3d | %3d |
            +-----+-----+-----+-----+-----+-----+""".formatted(strength, dexterity, constitution, intelligence, wisdom, charisma);
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (obj == null || getClass() != obj.getClass()) {
+            return false;
+        }
+        Attributes other = (Attributes) obj;
+        return strength == other.strength
+                && dexterity == other.dexterity
+                && constitution == other.constitution
+                && intelligence == other.intelligence
+                && wisdom == other.wisdom
+                && charisma == other.charisma;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(strength, dexterity, constitution, intelligence, wisdom, charisma);
     }
 }
