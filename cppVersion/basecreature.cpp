@@ -8,8 +8,8 @@
 BaseCreature::BaseCreature(const std::string& name, int maxHp, int strength, int dexterity, int constitution,
                            int intelligence, int wisdom, int charisma)
     : m_name{name}
-    , m_attributes{std::make_shared<Attributes>(strength, dexterity, constitution, intelligence, wisdom, charisma)}
     , m_damagePolicy{std::make_unique<NormalDamagePolicy>()}
+    , m_attributes{std::make_shared<Attributes>(strength, dexterity, constitution, intelligence, wisdom, charisma)}
 {
     if (maxHp < 1)
     {
@@ -44,8 +44,8 @@ BaseCreature::BaseCreature(const BaseCreature& other)
 
 BaseCreature::BaseCreature(BaseCreature&& other) noexcept
     : m_name{std::move(other.m_name)}
-    , m_maxHp{other.m_maxHp}
     , m_currentHp{other.m_currentHp}
+    , m_maxHp{other.m_maxHp}
     , m_damagePolicy{std::move(other.m_damagePolicy)}
     , m_attributes{std::move(other.m_attributes)}
     , m_isDefeated{other.m_isDefeated}

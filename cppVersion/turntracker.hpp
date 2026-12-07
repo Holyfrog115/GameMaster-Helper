@@ -30,7 +30,7 @@ private:
 public:
     explicit TurnTracker(const std::string& encounterName, std::size_t maxLogSize = 5)
         : m_encounterName{encounterName}
-        , : m_maxLogSize{maxLogSize > 0 ? maxLogSize : 1}
+        , m_maxLogSize{maxLogSize > 0 ? maxLogSize : 1}
     {
     }
 
@@ -132,10 +132,10 @@ public:
         {
             auto minHpIt =
                 std::ranges::min_element(m_entries, [](const Entry& a, const Entry& b)
-                                         { return a->creature->GetCurrentHP() < b->creature->GetCurrentHP(); });
+                                         { return a.creature->GetCurrentHp() < b.creature->GetCurrentHp(); });
 
             std::cout << "Самое раненое существо: " << minHpIt->creature->GetName() << " ("
-                      << minHpIt->creature->GetCurrentHp() << "/" << minHpIt->creature->GetMaxHp()
+                      << minHpIt->creature->GetCurrentHp() << "/" << minHpIt->creature->GetMaxHp();
         }
         else
         {
@@ -149,10 +149,10 @@ public:
         {
             auto maxHpIt =
                 std::ranges::max_element(m_entries, [](const Entry& a, const Entry& b)
-                                         { return a->creature->GetCurrentHP() < b->creature->GetCurrentHP(); });
+                                         { return a.creature->GetCurrentHp() < b.creature->GetCurrentHp(); });
 
             std::cout << "Самое живучее существо: " << maxHpIt->creature->GetName() << " ("
-                      << maxHpIt->creature->GetCurrentHp() << "/" << maxHpIt->creature->GetMaxHp()
+                      << maxHpIt->creature->GetCurrentHp() << "/" << maxHpIt->creature->GetMaxHp();
         }
         else
         {
@@ -162,7 +162,7 @@ public:
 
     void PrintAliveSummaries() const
     {
-        auto isAlive    = [](const Entry& entry) { return entry.creature->IsAlive(); };
+        auto isAlive    = [](const Entry& entry) { return entry.creature->IsDefeated(); };
         auto aliveStats = [](const Entry& entry)
         {
             return entry.creature->GetName() + " [Инициатива " + std::to_string(entry.initiative) + "] (" +

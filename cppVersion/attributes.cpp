@@ -122,7 +122,7 @@ int Attributes::CalculateCarryingCapacity() const
     return m_scores[STR] * 15;
 }
 
-int Attributes::ValidAttribute(int attribute) const
+int Attributes::ValidAttribute(int attribute)
 {
     if (attribute < 1 || attribute > 20)
     {

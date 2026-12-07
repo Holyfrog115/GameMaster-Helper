@@ -38,7 +38,7 @@ public:
 
     int CalculateModifier(std::string attribute) const;
     int CalculateCarryingCapacity() const;
-    int ValidAttribute(int attribute) const;
+    static int ValidAttribute(int attribute);
     void PrintAttributes() const;
 
     bool operator==(const Attributes& other) const = default;
