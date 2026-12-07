@@ -1,9 +1,11 @@
 #include "attributes.hpp"
+#include "bestiary.hpp"
 #include "coins.hpp"
 #include "enemycreature.hpp"
 #include "exceptions.hpp"
 #include "idamagepolicy.hpp"
 #include "ilootable.hpp"
+#include "lootreward.hpp"
 #include "party.hpp"
 #include "playercharacter.hpp"
 #include "resistancedp.hpp"
@@ -35,104 +37,135 @@ int main()
     std::shared_ptr<EnemyCreature> orc =
         std::make_shared<EnemyCreature>(16, 12, 16, 7, 11, 10, "Орк", 15, 0.5, 100, "Гуманоид");
 
-    std::cout << "\n--- ДЕМОНСТРАЦИОННАЯ ПРОГРАММА ДЛЯ ЛР6 ---\n";
-    std::cout << "1. ПЕРЕГРУЗКА МЕТОДОВ\n";
-    Party party;
-    // Перегрузка 1: добавление одного персонажа
-    party.AddCharacter(character1);
-    // Перегрузка 2: добавление списка персонажей
-    party.AddCharacter(std::vector<std::shared_ptr<PlayerCharacter>>{character2, character3});
-    party.PrintParty();
+    std::cout << "\n--- ДЕМОНСТРАЦИОННАЯ ПРОГРАММА ДЛЯ ЛР7 ---\n";
 
-    // Перегрузка 1: удаление по номеру в группе
-    party.RemoveCharacter(2);
-    // Перегрузка 2: удаление по указателю
-    party.RemoveCharacter(character1.get());
-    party.PrintParty();
+    // 1
 
-    std::cout << "\n2. ПЕРЕГРУЗКА ОПЕРАТОРОВ\n";
-    Coins reward{1, 5, 8};
-    Coins bonus{0, 7, 5};
+    std::cout << "1. Контейнеры\n";
+    // std::map (бестиарий)
+    Bestiary bestiary;
+    bestiary.Register("Гоблин",
+                      std::make_unique<EnemyCreature>(12, 14, 10, 8, 8, 6, "Гоблин", 7, 0.25, 50, "Гуманоид"));
+    bestiary.Register("Орк", std::make_unique<EnemyCreature>(16, 12, 16, 7, 11, 10, "Орк", 15, 0.5, 100, "Гуманоид"));
+    bestiary.Register("Наемник", std::make_unique<PlayerCharacter>(14, 12, 14, 10, 10, 10, "Наемник", 3, 30, "Воин"));
+    bestiary.PrintCatalog();
 
-    Coins total        = reward + bonus;
-    Coins diff         = reward - bonus;
-    Coins tripledLeft  = 3 * bonus;
-    Coins tripledRight = bonus * 3;
-    Coins split        = total / 2;
+    // std::vector (BaseCreature) + std::array (Attributes)
+    std::vector<std::unique_ptr<BaseCreature>> encounter;
+    encounter.push_back(bestiary.Spawn("Наемник", "Стражник Борис"));
+    encounter.push_back(bestiary.Spawn("Гоблин", "Гоблин-разведчик"));
+    encounter.push_back(bestiary.Spawn("Гоблин", "Гоблин-лучник"));
+    encounter.push_back(bestiary.Spawn("Орк", "Орк-воин"));
 
-    std::cout << "reward: " << reward << '\n';
-    std::cout << "bonus: " << bonus << '\n';
-    std::cout << "reward+bonus: " << total << '\n';
-    std::cout << "reward-bonus: " << diff << '\n';
-    std::cout << "3 * bonus: " << tripledLeft << '\n';
-    std::cout << "bonus * 3: " << tripledRight << '\n';
-    std::cout << "total / 2: " << split << '\n';
-
-    Coins wallet{2, 0, 0};
-    wallet += reward;
-    std::cout << "wallet += reward: " << wallet << '\n';
-    wallet -= bonus;
-    std::cout << "wallet -= bonus: " << wallet << '\n';
-
-    std::cout << std::boolalpha;
-    std::cout << "reward != bonus: " << (reward != bonus) << '\n';
-    std::cout << "total >= reward: " << (total >= reward) << "\n";
-
-    std::cout << "\n3. ДРУЖЕСТВЕННАЯ ФУНКЦИИ\n";
-    // friend operator<< для Coins
-    std::cout << "Кошелёк: " << wallet << " | Награда: " << reward << '\n';
-    // Полиморфный вывод через ссылку на базовый класс BaseCreature (без friend)
-    std::vector<std::shared_ptr<BaseCreature>> creatures{character1, character2, goblin, orc};
-    for (const auto& creature : creatures)
-    {
-        std::cout << *creature << '\n';
-    }
-
-    std::cout << "\n4. ШАБЛОННАЯ ФУНКЦИЯ\n";
-    character1->TakeDamage(15);
-    std::cout << std::fixed << std::setprecision(1);
-    // Вызов с int (процент оставшегося HP)
-    double hpPercent = CalculatePercent(character1->GetCurrentHp(), character1->GetMaxHp());
-    std::cout << "HP " << character1->GetName() << ": " << hpPercent << "%\n";
-
-    // Вызов с double (доля CR врага от суммарного CR столкновения)
-    double totalCr = goblin->GetChallengeRating() + orc->GetChallengeRating();
-    double crShare = CalculatePercent(orc->GetChallengeRating(), totalCr);
-    std::cout << "Доля CR " << orc->GetName() << ": " << crShare << "%\n";
-
-    // CalculatePercent("10", 20"); // - ошибка
-
-    std::cout << "\n5. ШАБЛОННЫЙ КЛАСС\n";
-
+    // std::list (журнал боя)
     TurnTracker<PlayerCharacter> heroesTurn{"Фаза героев"};
     heroesTurn.Add(character1, 16);
     heroesTurn.Add(character2, 12);
-
-    // Точный тип PlayerCharacter& - доступен GetLevel() без dynamic_cast
-    std::cout << heroesTurn.GetName() << " (" << heroesTurn.Size() << " уч.) - первый: " << heroesTurn[0].GetName()
-              << ", ур. " << heroesTurn[0].GetLevel() << '\n';
+    heroesTurn.Add(character3, 19);
 
     TurnTracker<EnemyCreature> enemiesTurn{"Фаза врагов"};
     enemiesTurn.Add(goblin, 18);
     enemiesTurn.Add(orc, 10);
 
-    // Точный тип EnemyCreature& - доступен GetChallengeRating() без dynamic_cast
-    std::cout << enemiesTurn.GetName() << " (" << enemiesTurn.Size() << " уч.) - первый: " << enemiesTurn[0].GetName()
-              << ", CR " << enemiesTurn[0].GetChallengeRating() << '\n';
-
-    // Шаблонный метод MergeFrom
-    TurnTracker<BaseCreature> combat{"Засада в лесу"};
+    TurnTracker<BaseCreature> combat{"Засада в лесу", 5};
     combat.MergeFrom(heroesTurn);
     combat.MergeFrom(enemiesTurn);
-
-    std::cout << "Всего в общем трекере \"" << combat.GetName() << "\": " << combat.GetEntries().size() << " уч.\n";
-
     combat.RunRound();
-    goblin->TakeDamage(100);
-    combat.RemoveDefeated();
-    std::cout << "После раунда " << combat.GetRound()
-              << " и удаления поверженных осталось участников: " << combat.Size() << '\n';
-    combat.RunRound();
+    combat.PrintCombatLog();
+
+    // 2 + 4
+
+    std::cout << "\n2+4. Алгоритмы и лямбда-функции в алгоритмах\n";
+    // Подготовка состояний
+    goblin->TakeDamage(7);
+    orc->TakeDamage(5);
+    character3->TakeDamage(20);
+
+    // min_element + max_element
+    std::cout << "min_element + max_element:\n";
+    combat.FindLowestHP();
+    combat.FindHighestHP();
+
+    // copy_if
+    std::cout << "copy_if:\n";
+    Party party{std::vector<std::shared_ptr<PlayerCharacter>>{character1, character2, character3}};
+    character1->TakeDamage(300);
+    Party partyAlive = party.GetAliveMembers();
+    std::cout << "Party:\n";
+    party.PrintParty();
+    std::cout << "PartyAlive:\n";
+    partyAlive.PrintParty();
+
+    // filter + transform
+    std::cout << "filter + transform:\n";
+    combat.PrintAliveSummaries();
+
+    // 3
+
+    std::cout << "\n3. std::variant\n";
+
+    std::vector<LootReward> chestLoot{CoinsReward{Coins{4, 2, 5}}, XpReward{450},
+                                      ItemReward{"Кольчуга стража", "Редкий"},
+                                      ItemReward{"Каменная статуя дракона", "Уникальный"}, XpReward{1200}};
+
+    std::cout << "Применение наград к " << character1->GetName() << ":\n";
+    for (const LootReward& reward : chestLoot)
+    {
+        ApplyLoot(*character1, reward);
+    }
+
+    // 5
+
+    std::cout << "\n5. Захват переменных\n";
+    // захват по значению и по ссылке
+    int auraBonus = 2;
+
+    auto permanentDamage = [auraBonus](int baseDamage) { return baseDamage + auraBonus; };
+    auto dynamicDamage   = [&auraBonus](int baseDamage) { return baseDamage + auraBonus; };
+
+    int baseHit = 10;
+    std::cout << "До изменения переменной (auraBonus = " << auraBonus << "):\n";
+    std::cout << "  [по значению] итоговый урон: " << permanentDamage(baseHit) << '\n';
+    std::cout << "  [по ссылке] итоговый урон: " << dynamicDamage(baseHit) << '\n';
+
+    // изменение переменной
+    auraBonus = 6;
+
+    std::cout << "После изменения переменной (auraBonus = " << auraBonus << "):\n";
+    std::cout << "  [по значению] итоговый урон: " << permanentDamage(baseHit) << " (осталась копия 2)\n";
+    std::cout << "  [по ссылке] итоговый урон: " << dynamicDamage(baseHit) << " (актуальное значение 6)\n";
+
+    std::cout << "\n6. std::function в поле:\n";
+    // обычный урон (x1)
+    std::cout << "[По умолчанию] Удар на 20:\n  ";
+    character2->TakeDamage(20);
+
+    // сопротивление (аналог ResistanceDamagePolicy)
+    character2->SetDamagePolicy([](int damage) { return damage / 2; });
+    std::cout << "[Сопротивление x0.5] Удар на 20:\n  ";
+    character2->TakeDamage(20);
+
+    // уязвимость (аналог VulnerabilityDamagePolicy)
+    character2->SetDamagePolicy([](int damage) { return damage * 2; });
+    std::cout << "[Уязвимость x2] Удар на 20:\n  ";
+    character2->TakeDamage(20);
+
+    std::cout << "\n7. Обобщенная лямбда\n";
+    auto printAll = [](const auto& container)
+    {
+        for (const auto& element : container)
+        {
+            std::cout << element << "; ";
+        }
+        std::cout << "\n";
+    };
+
+    std::array<int, 6> standardStats{15, 14, 13, 12, 10, 8};
+    std::vector<Coins> treasury{Coins{5, 0, 0}, Coins{1, 4, 2}, Coins{0, 8, 9}};
+    std::cout << "Вывод std::array<int, 6>:\n";
+    printAll(standardStats);
+    std::cout << "Вывод std::vector<Coins>:\n";
+    printAll(treasury);
 
     std::cout << "\n";
 
