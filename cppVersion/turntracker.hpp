@@ -135,7 +135,7 @@ public:
                                          { return a.creature->GetCurrentHp() < b.creature->GetCurrentHp(); });
 
             std::cout << "Самое раненое существо: " << minHpIt->creature->GetName() << " ("
-                      << minHpIt->creature->GetCurrentHp() << "/" << minHpIt->creature->GetMaxHp();
+                      << minHpIt->creature->GetCurrentHp() << "/" << minHpIt->creature->GetMaxHp() << " HP)\n";
         }
         else
         {
@@ -152,7 +152,7 @@ public:
                                          { return a.creature->GetCurrentHp() < b.creature->GetCurrentHp(); });
 
             std::cout << "Самое живучее существо: " << maxHpIt->creature->GetName() << " ("
-                      << maxHpIt->creature->GetCurrentHp() << "/" << maxHpIt->creature->GetMaxHp();
+                      << maxHpIt->creature->GetCurrentHp() << "/" << maxHpIt->creature->GetMaxHp() << " HP)\n";
         }
         else
         {
@@ -162,7 +162,7 @@ public:
 
     void PrintAliveSummaries() const
     {
-        auto isAlive    = [](const Entry& entry) { return entry.creature->IsDefeated(); };
+        auto isAlive    = [](const Entry& entry) { return !entry.creature->IsDefeated(); };
         auto aliveStats = [](const Entry& entry)
         {
             return entry.creature->GetName() + " [Инициатива " + std::to_string(entry.initiative) + "] (" +
