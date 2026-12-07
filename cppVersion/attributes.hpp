@@ -33,4 +33,6 @@ public:
     int CalculateCarryingCapacity() const;
     int ValidAttribute(int attribute) const;
     void PrintAttributes() const;
+
+    bool operator==(const Attributes& other) const = default;
 };

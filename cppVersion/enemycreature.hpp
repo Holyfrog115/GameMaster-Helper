@@ -71,4 +71,8 @@ public:
 
     void PrintInfo() const override;
     void TakeTurn() override;
+    void TakeDamage(int damage) override;
+
+    bool operator==(const EnemyCreature& other) const;
+    std::string Describe() const override;
 };

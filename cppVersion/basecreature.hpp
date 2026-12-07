@@ -16,6 +16,7 @@ private:
 
 protected:
     std::shared_ptr<Attributes> m_attributes;
+    bool m_isDefeated = false;
     BaseCreature(const BaseCreature& other);
     BaseCreature(BaseCreature&& other) noexcept;
     BaseCreature& operator=(const BaseCreature& other);
@@ -37,6 +38,10 @@ public:
     std::string GetName() const
     {
         return m_name;
+    }
+    bool IsDefeated() const
+    {
+        return m_isDefeated;
     }
     int GetCurrentHp() const
     {
@@ -138,4 +143,7 @@ public:
     virtual void TakeTurn() = 0;
     void PrintCategory() const;
     void SetDamagePolicy(std::unique_ptr<IDamagePolicy> policy);
+    virtual std::string Describe() const = 0;
 };
+
+std::ostream& operator<<(std::ostream& out, const BaseCreature& creature);

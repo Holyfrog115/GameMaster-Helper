@@ -30,7 +30,7 @@ Party::~Party() noexcept
 
 void Party::AddCharacter(std::shared_ptr<PlayerCharacter> character)
 {
-    if (character != nullptr)
+    if (character != nullptr && std::find(m_members.begin(), m_members.end(), character) == m_members.end())
     {
         m_members.push_back(character);
     }
@@ -40,10 +40,7 @@ void Party::AddCharacter(const std::vector<std::shared_ptr<PlayerCharacter>>& ch
 {
     for (const std::shared_ptr<PlayerCharacter>& character : characters)
     {
-        if (std::find(m_members.begin(), m_members.end(), character) == m_members.end())
-        {
-            AddCharacter(character);
-        }
+        AddCharacter(character);
     }
 }
 
