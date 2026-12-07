@@ -1,9 +1,11 @@
 #pragma once
 #include "basecreature.hpp"
+#include <algorithm>
 #include <concepts>
 #include <iostream>
 #include <list>
 #include <memory>
+#include <ranges>
 #include <string>
 #include <vector>
 
@@ -59,19 +61,14 @@ public:
             return;
         }
 
-        for (const Entry& entry : m_entries)
+        bool alreadyExists =
+            std::ranges::any_of(m_entries, [&creature](Entry entry) { return entry.creature == creature });
+        if (alreadyExists)
         {
-            if (entry.creature == creature)
-            {
-                return;
-            }
+            return;
         }
 
-        std::size_t pos = 0;
-        while (pos < m_entries.size() && m_entries[pos].initiative >= initiative)
-        {
-            ++pos;
-        }
+        auto pos = std::ranges::find_if(m_entries, [&initiative](Entry entry) { return entry.initiative < initiative });
 
         m_entries.insert(m_entries.begin() + pos, Entry{creature, initiative});
         LogEvent(creature->GetName() + " вступает в бой (инициатива " + std::to_string(initiative) + ")");
@@ -96,20 +93,13 @@ public:
 
     void RemoveDefeated()
     {
-        std::size_t i = 0;
-
-        while (i < m_entries.size())
+        for (const Entry& entry :
+             m_entries | std::views::filter([](const Entry& e) { return e.creature->IsDefeated(); }))
         {
-            if (m_entries[i].creature->IsDefeated())
-            {
-                LogEvent(m_entries[i].creature->GetName() + " выбывает из боя");
-                m_entries.erase(m_entries.begin() + i);
-            }
-            else
-            {
-                ++i;
-            }
+            LogEvent(entry.creature->GetName() + " выбывает из боя");
         }
+
+        std::erase_if(m_entries, [](const Entry& entry) { return entry.creature->IsDefeated(); });
     }
 
     const std::list<std::string>& GetCombatLog() const
@@ -132,6 +122,38 @@ public:
         for (const std::string& record : m_combatLog)
         {
             std::cout << "  - " << record << '\n';
+        }
+    }
+
+    void FindLowestHP() const
+    {
+        if (!m_entries.empty())
+        {
+            auto minIt = std::ranges::min_element(m_entries, [](const Entry& a, const Entry& b)
+                                                  { return a.creature->GetCurrentHP() < b.creature->GetCurrentHP(); });
+
+            std::cout << "Самое раненое существо: " << (*minHpIt)->GetName() << " (" << (*minHpIt)->GetCurrentHp()
+                      << "/" << (*minHpIt)->GetMaxHp()
+        }
+        else
+        {
+            std::cout << "Трекер ходов пуст\n";
+        }
+    }
+
+    void FindHighestHP() const
+    {
+        if (!m_entries.empty())
+        {
+            auto minIt = std::ranges::max_element(m_entries, [](const Entry& a, const Entry& b)
+                                                  { return a.creature->GetCurrentHP() < b.creature->GetCurrentHP(); });
+
+            std::cout << "Самое живучее существо: " << (*minHpIt)->GetName() << " (" << (*minHpIt)->GetCurrentHp()
+                      << "/" << (*minHpIt)->GetMaxHp()
+        }
+        else
+        {
+            std::cout << "Трекер ходов пуст\n";
         }
     }
 
