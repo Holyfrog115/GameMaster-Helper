@@ -110,10 +110,10 @@ public:
 
     void LogEvent(const std::string& message)
     {
-        m_combatLog.push_back(message);
+        m_combatLog.push_front(message);
         if (m_combatLog.size() > m_maxLogSize)
         {
-            m_combatLog.pop_front();
+            m_combatLog.pop_back();
         }
     }
 
