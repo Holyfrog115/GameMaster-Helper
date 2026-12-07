@@ -25,10 +25,10 @@ private:
     std::vector<Entry> m_entries{};
     int m_round{0};
     std::list<std::string> m_combatLog{};
-    int m_maxLogSize{5};
+    std::size_t m_maxLogSize{5};
 
 public:
-    explicit TurnTracker(const std::string& encounterName, int maxLogSize)
+    explicit TurnTracker(const std::string& encounterName, std::size_t maxLogSize = 5)
         : m_encounterName{encounterName}
         , : m_maxLogSize{maxLogSize > 0 ? maxLogSize : 1}
     {
@@ -62,15 +62,16 @@ public:
         }
 
         bool alreadyExists =
-            std::ranges::any_of(m_entries, [&creature](Entry entry) { return entry.creature == creature });
+            std::ranges::any_of(m_entries, [&creature](const Entry& entry) { return entry.creature == creature; });
         if (alreadyExists)
         {
             return;
         }
 
-        auto pos = std::ranges::find_if(m_entries, [&initiative](Entry entry) { return entry.initiative < initiative });
+        auto pos =
+            std::ranges::find_if(m_entries, [initiative](const Entry& entry) { return entry.initiative < initiative; });
 
-        m_entries.insert(m_entries.begin() + pos, Entry{creature, initiative});
+        m_entries.insert(pos, Entry{creature, initiative});
         LogEvent(creature->GetName() + " вступает в бой (инициатива " + std::to_string(initiative) + ")");
     }
 
@@ -129,11 +130,12 @@ public:
     {
         if (!m_entries.empty())
         {
-            auto minIt = std::ranges::min_element(m_entries, [](const Entry& a, const Entry& b)
-                                                  { return a.creature->GetCurrentHP() < b.creature->GetCurrentHP(); });
+            auto minHpIt =
+                std::ranges::min_element(m_entries, [](const Entry& a, const Entry& b)
+                                         { return a->creature->GetCurrentHP() < b->creature->GetCurrentHP(); });
 
-            std::cout << "Самое раненое существо: " << (*minHpIt)->GetName() << " (" << (*minHpIt)->GetCurrentHp()
-                      << "/" << (*minHpIt)->GetMaxHp()
+            std::cout << "Самое раненое существо: " << minHpIt->creature->GetName() << " ("
+                      << minHpIt->creature->GetCurrentHp() << "/" << minHpIt->creature->GetMaxHp()
         }
         else
         {
@@ -145,11 +147,12 @@ public:
     {
         if (!m_entries.empty())
         {
-            auto minIt = std::ranges::max_element(m_entries, [](const Entry& a, const Entry& b)
-                                                  { return a.creature->GetCurrentHP() < b.creature->GetCurrentHP(); });
+            auto maxHpIt =
+                std::ranges::max_element(m_entries, [](const Entry& a, const Entry& b)
+                                         { return a->creature->GetCurrentHP() < b->creature->GetCurrentHP(); });
 
-            std::cout << "Самое живучее существо: " << (*minHpIt)->GetName() << " (" << (*minHpIt)->GetCurrentHp()
-                      << "/" << (*minHpIt)->GetMaxHp()
+            std::cout << "Самое живучее существо: " << maxHpIt->creature->GetName() << " ("
+                      << maxHpIt->creature->GetCurrentHp() << "/" << maxHpIt->creature->GetMaxHp()
         }
         else
         {
@@ -159,12 +162,12 @@ public:
 
     void PrintAliveSummaries() const
     {
-        auto isAlive    = [](const Entry& entry) { return entry.creature->IsAlive() };
+        auto isAlive    = [](const Entry& entry) { return entry.creature->IsAlive(); };
         auto aliveStats = [](const Entry& entry)
         {
-            entry.creature->GetName() + " [Инициатива " + std::to_string(entry.initiative) + "] (" +
-                std::to_string(entry.creature->GetCurrentHp()) + "/" + std::to_string(entry.creature->GetMaxHp()) +
-                " HP)";
+            return entry.creature->GetName() + " [Инициатива " + std::to_string(entry.initiative) + "] (" +
+                   std::to_string(entry.creature->GetCurrentHp()) + "/" + std::to_string(entry.creature->GetMaxHp()) +
+                   " HP)";
         };
 
         auto summaries = m_entries | std::views::filter(isAlive) | std::views::transform(aliveStats);
