@@ -11,6 +11,7 @@ PlayerCharacter::PlayerCharacter(int str, int dex, int con, int intelligence, in
                                  int level, int maxHp, const std::string& characterClass)
     : BaseCreature{name, maxHp, str, dex, con, intelligence, wis, cha}
     , m_class{characterClass}
+    , m_xp{0}
 {
     if (level < 1 || level > 20)
     {
@@ -36,6 +37,7 @@ PlayerCharacter::PlayerCharacter(const PlayerCharacter& other)
     m_class                  = other.m_class;
     m_successfulSavingThrows = other.m_successfulSavingThrows;
     m_failedSavingThrows     = other.m_failedSavingThrows;
+    m_xp                     = other.m_xp;
     m_isDefeated             = other.m_isDefeated;
     m_level                  = other.m_level;
     m_wallet                 = other.m_wallet;
@@ -54,6 +56,7 @@ PlayerCharacter& PlayerCharacter::operator=(const PlayerCharacter& other)
     m_class                  = other.m_class;
     m_successfulSavingThrows = other.m_successfulSavingThrows;
     m_failedSavingThrows     = other.m_failedSavingThrows;
+    m_xp                     = other.m_xp;
     m_isDefeated             = other.m_isDefeated;
     m_level                  = other.m_level;
     m_wallet                 = other.m_wallet;
