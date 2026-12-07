@@ -10,8 +10,8 @@
 PlayerCharacter::PlayerCharacter(int str, int dex, int con, int intelligence, int wis, int cha, const std::string& name,
                                  int level, int maxHp, const std::string& characterClass)
     : BaseCreature{name, maxHp, str, dex, con, intelligence, wis, cha}
-    , m_class{characterClass}
     , m_xp{0}
+    , m_class{characterClass}
 {
     if (level < 1 || level > 20)
     {
