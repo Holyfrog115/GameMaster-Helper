@@ -2,6 +2,7 @@
 #include "basecreature.hpp"
 #include <concepts>
 #include <iostream>
+#include <list>
 #include <memory>
 #include <string>
 #include <vector>
@@ -21,10 +22,13 @@ private:
     std::string m_encounterName{};
     std::vector<Entry> m_entries{};
     int m_round{0};
+    std::list<std::string> m_combatLog{};
+    int m_maxLogSize{5};
 
 public:
-    explicit TurnTracker(const std::string& encounterName)
+    explicit TurnTracker(const std::string& encounterName, int maxLogSize)
         : m_encounterName{encounterName}
+        , : m_maxLogSize{maxLogSize > 0 ? maxLogSize : 1}
     {
     }
 
@@ -70,6 +74,7 @@ public:
         }
 
         m_entries.insert(m_entries.begin() + pos, Entry{creature, initiative});
+        LogEvent(creature->GetName() + " вступает в бой (инициатива " + std::to_string(initiative) + ")");
     }
 
     T& operator[](std::size_t index)
@@ -80,6 +85,7 @@ public:
     void RunRound()
     {
         ++m_round;
+        LogEvent("Начался раунд " + std::to_string(m_round));
         std::cout << "--- " << m_encounterName << " | Раунд " << m_round << " ---\n";
         for (const Entry& entry : m_entries)
         {
@@ -96,12 +102,36 @@ public:
         {
             if (m_entries[i].creature->IsDefeated())
             {
+                LogEvent(m_entries[i].creature->GetName() + " выбывает из боя");
                 m_entries.erase(m_entries.begin() + i);
             }
             else
             {
                 ++i;
             }
+        }
+    }
+
+    const std::list<std::string>& GetCombatLog() const
+    {
+        return m_combatLog;
+    }
+
+    void LogEvent(const std::string& message)
+    {
+        m_combatLog.push_back(message);
+        if (m_combatLog.size() > m_maxLogSize)
+        {
+            m_combatLog.pop_front();
+        }
+    }
+
+    void PrintCombatLog() const
+    {
+        std::cout << "Боевой журнал \"" << m_encounterName << "\" (последние " << m_combatLog.size() << "):\n";
+        for (const std::string& record : m_combatLog)
+        {
+            std::cout << "  - " << record << '\n';
         }
     }
 
