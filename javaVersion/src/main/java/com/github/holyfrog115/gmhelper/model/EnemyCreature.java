@@ -1,6 +1,9 @@
 package com.github.holyfrog115.gmhelper.model;
 
+import com.github.holyfrog115.gmhelper.exception.DeadCreatureException;
 import com.github.holyfrog115.gmhelper.exception.InvalidStatException;
+
+import java.util.Objects;
 
 public class EnemyCreature extends BaseCreature implements Lootable {
     private double challengeRating;
@@ -95,6 +98,7 @@ public class EnemyCreature extends BaseCreature implements Lootable {
     @Override
     public void takeTurn() {
         if (getCurrentHp() == 0) {
+            isDefeated = true;
             System.out.println(getName() + " погиб.");
             // Награда за победу над врагом добавляется в результаты битвы в трекере ходов
             // После чего существо удаляется из трекера
@@ -121,5 +125,36 @@ public class EnemyCreature extends BaseCreature implements Lootable {
                  - %d золота
                  - %d опыта
                 """.formatted(getName(), getGoldReward(), getXpReward());
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (!super.equals(obj)) {
+            return false;
+        }
+        EnemyCreature other = (EnemyCreature) obj;
+        return Double.compare(challengeRating, other.challengeRating) == 0
+                && xpReward == other.xpReward
+                && Objects.equals(type, other.type);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(super.hashCode(), challengeRating, xpReward, type);
+    }
+
+    @Override
+    public void takeDamage(int damage) {
+        if (isDefeated) {
+            throw new DeadCreatureException(getName());
+        }
+        super.takeDamage(damage);
+        if (getCurrentHp() == 0) {
+            isDefeated = true;
+            System.out.println(getName() + " погиб.");
+        }
     }
 }

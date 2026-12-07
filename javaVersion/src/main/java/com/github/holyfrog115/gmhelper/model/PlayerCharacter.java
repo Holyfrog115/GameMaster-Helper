@@ -9,7 +9,6 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
     private int level;
     private int successfulSavingThrows = 0;
     private int failedSavingThrows = 0;
-    private boolean isDead = false;
     private String characterClass;
 
     public PlayerCharacter(int str, int dex, int con, int intel, int wis, int cha,
@@ -35,7 +34,6 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
         this.characterClass = other.characterClass;
         this.successfulSavingThrows = other.successfulSavingThrows;
         this.failedSavingThrows = other.failedSavingThrows;
-        this.isDead = other.isDead;
         this.level = other.level;
         System.out.println("PlayerCharacter(const PlayerCharacter& other) -> объект скопирован");
     }
@@ -54,10 +52,6 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
 
     public int getLevel() {
         return level;
-    }
-
-    public boolean isDead() {
-        return isDead;
     }
 
     public String getCharacterClass() {
@@ -98,7 +92,7 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
 
     @Override
     public void takeTurn() {
-        if (isDead) {
+        if (isDefeated) {
             return;
         }
         if (getCurrentHp() == 0) {
@@ -114,7 +108,7 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
                 System.out.println(getName() + " стабилизировался и восстанавливает 1 HP");
                 setCurrentHp(1);
             } else if (failedSavingThrows == 3) {
-                isDead = true;
+                isDefeated = true;
                 System.out.println(getName() + " погиб.");
             }
         } else {
@@ -136,18 +130,20 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
 
     @Override
     public boolean equals(Object obj) {
-        if (this == obj) return true;
-        if (obj == null || getClass() != obj.getClass()) return false;
-        PlayerCharacter character = (PlayerCharacter) obj;
-        return level == character.level
-                && getMaxHp() == character.getMaxHp()
-                && Objects.equals(getName(), character.getName())
-                && Objects.equals(characterClass, character.characterClass);
+        if (this == obj) {
+            return true;
+        }
+        if (!super.equals(obj)) {
+            return false;
+        }
+        PlayerCharacter other = (PlayerCharacter) obj;
+        return level == other.level
+                && Objects.equals(characterClass, other.characterClass);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(getName(), level, getMaxHp(), characterClass);
+        return Objects.hash(super.hashCode(), level, characterClass);
     }
 
     public static void printCategory() {
@@ -156,7 +152,7 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
 
     @Override
     public void takeDamage(int damage) {
-        if (isDead) {
+        if (isDefeated) {
             throw new DeadCreatureException(getName());
         }
         if (getCurrentHp() == 0) {
@@ -167,19 +163,11 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
             System.out.println(getName() + " получает урон и увеличивает количество провальных спасбросков ("
                     + failedSavingThrows + "/3)");
             if (failedSavingThrows == 3) {
-                isDead = true;
+                isDefeated = true;
                 System.out.println(getName() + " погиб.");
             }
         } else {
             super.takeDamage(damage);
         }
-    }
-
-    @Override
-    public void heal(int heal) {
-        if (isDead) {
-            throw new DeadCreatureException(getName());
-        }
-        super.heal(heal);
     }
 }
