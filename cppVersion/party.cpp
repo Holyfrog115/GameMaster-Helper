@@ -56,14 +56,8 @@ void Party::RemoveCharacter(size_t index)
 
 void Party::RemoveCharacter(const PlayerCharacter* character)
 {
-    for (size_t i = 0; i < m_members.size(); ++i)
-    {
-        if (m_members[i].get() == character)
-        {
-            m_members.erase(m_members.begin() + i);
-            return;
-        }
-    }
+    std::erase_if(m_members,
+                  [character](const std::shared_ptr<PlayerCharacter>& member) { return member.get() == character; });
 }
 
 int Party::CalcAvgLevel() const
@@ -98,28 +92,14 @@ void Party::PrintParty() const
 
 bool Party::SearchCharacterByFullName(const std::string& name) const
 {
-    for (size_t i = 0; i < m_members.size(); ++i)
-    {
-        if (m_members[i]->GetName() == name)
-        {
-            return true;
-        }
-    }
-
-    return false;
+    return std::ranges::any_of(m_members,
+                               [name](std::shared_ptr<PlayerCharacter> member) { return member->GetName() == name; });
 }
 
 bool Party::SearchCharacter(const std::string& name) const
 {
-    for (size_t i = 0; i < m_members.size(); ++i)
-    {
-        if (m_members[i]->GetName().find(name) != std::string::npos)
-        {
-            return true;
-        }
-    }
-
-    return false;
+    return std::ranges::any_of(m_members, [name](std::shared_ptr<PlayerCharacter> member)
+                               { return member->GetName().find(name) != std::string::npos; });
 }
 
 void Party::DistributeReward(const Ilootable& source) const
@@ -160,4 +140,19 @@ void Party::DistributeReward(const std::vector<const Ilootable*>& sources) const
     int goldPerMember = totalGold / static_cast<int>(m_members.size());
 
     std::cout << "Каждому участнику: +" << xpPerMember << " опыта, " << goldPerMember << " золота.\n";
+}
+
+void Party::SortByLevel()
+{
+    std::ranges::sort(m_members,
+                      [](const std::shared_ptr<PlayerCharacter>& a, const std::shared_ptr<PlayerCharacter>& b)
+                      { return a->GetLevel() > b->GetLevel(); });
+}
+
+std::vector<std::shared_ptr<PlayerCharacter>> Party::GetAliveMembers() const
+{
+    std::vector<std::shared_ptr<PlayerCharacter>> alive;
+    std::ranges::copy_if(m_members, std::back_inserter(alive),
+                         [](const std::shared_ptr<PlayerCharacter>& member) { return !member->IsDefeated(); });
+    return alive;
 }

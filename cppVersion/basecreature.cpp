@@ -1,6 +1,5 @@
 #include "basecreature.hpp"
 #include "exceptions.hpp"
-#include "normaldp.hpp"
 #include "utility.hpp"
 #include <iostream>
 #include <memory>
@@ -8,8 +7,8 @@
 BaseCreature::BaseCreature(const std::string& name, int maxHp, int strength, int dexterity, int constitution,
                            int intelligence, int wisdom, int charisma)
     : m_name{name}
+    , m_damagePolicy{[](int damage) { return damage; }}
     , m_attributes{std::make_shared<Attributes>(strength, dexterity, constitution, intelligence, wisdom, charisma)}
-    , m_damagePolicy{std::make_unique<NormalDamagePolicy>()}
 {
     if (maxHp < 1)
     {
@@ -34,7 +33,7 @@ BaseCreature::BaseCreature(const BaseCreature& other)
     : m_name{other.GetName()}
     , m_currentHp{other.GetCurrentHp()}
     , m_maxHp{other.GetMaxHp()}
-    , m_damagePolicy{other.m_damagePolicy ? other.m_damagePolicy->Clone() : std::make_unique<NormalDamagePolicy>()}
+    , m_damagePolicy{other.m_damagePolicy ? other.m_damagePolicy : [](int damage) { return damage; }}
     , m_attributes{other.m_attributes}
     , m_isDefeated{other.m_isDefeated}
 {
@@ -44,8 +43,8 @@ BaseCreature::BaseCreature(const BaseCreature& other)
 
 BaseCreature::BaseCreature(BaseCreature&& other) noexcept
     : m_name{std::move(other.m_name)}
-    , m_maxHp{other.m_maxHp}
     , m_currentHp{other.m_currentHp}
+    , m_maxHp{other.m_maxHp}
     , m_damagePolicy{std::move(other.m_damagePolicy)}
     , m_attributes{std::move(other.m_attributes)}
     , m_isDefeated{other.m_isDefeated}
@@ -64,7 +63,7 @@ BaseCreature& BaseCreature::operator=(const BaseCreature& other)
     m_name         = other.m_name;
     m_currentHp    = other.m_currentHp;
     m_maxHp        = other.m_maxHp;
-    m_damagePolicy = other.m_damagePolicy ? other.m_damagePolicy->Clone() : std::make_unique<NormalDamagePolicy>();
+    m_damagePolicy = other.m_damagePolicy ? other.m_damagePolicy : [](int damage) { return damage; };
     m_attributes   = other.m_attributes;
     m_isDefeated   = other.m_isDefeated;
 
@@ -79,14 +78,17 @@ BaseCreature::~BaseCreature() noexcept
 
 void BaseCreature::TakeDamage(int damage)
 {
+    if (m_isDefeated)
+    {
+        throw DeadCreatureException(GetName());
+    }
     if (damage < 0)
     {
         throw InvalidStatException("Значение урона не может быть отрицательным.");
     }
 
-    int actualDamage = m_damagePolicy->ModifyDamage(damage);
-    std::cout << m_name << " получает " << actualDamage << " урона (базовый: " << damage
-              << ", правило: " << m_damagePolicy->GetPolicyName() << ")\n";
+    int actualDamage = m_damagePolicy(damage);
+    std::cout << m_name << " получает " << actualDamage << " урона (базовый: " << damage << ")\n";
     if (m_currentHp - actualDamage < 0)
     {
         m_currentHp = 0;
@@ -97,12 +99,13 @@ void BaseCreature::TakeDamage(int damage)
     }
 }
 
-void BaseCreature::SetDamagePolicy(std::unique_ptr<IDamagePolicy> policy)
+void BaseCreature::SetDamagePolicy(std::function<int(int)> policy)
 {
-    if (policy != nullptr)
+    if (!policy)
     {
-        m_damagePolicy = std::move(policy);
+        throw InvalidStatException("Политика расчёта урона не может быть пустой.");
     }
+    m_damagePolicy = std::move(policy);
 }
 
 void BaseCreature::Heal(int heal)
