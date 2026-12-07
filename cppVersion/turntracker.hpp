@@ -157,6 +157,24 @@ public:
         }
     }
 
+    void PrintAliveSummaries() const
+    {
+        auto isAlive    = [](const Entry& entry) { return entry.creature->IsAlive() };
+        auto aliveStats = [](const Entry& entry)
+        {
+            entry.creature->GetName() + " [Инициатива " + std::to_string(entry.initiative) + "] (" +
+                std::to_string(entry.creature->GetCurrentHp()) + "/" + std::to_string(entry.creature->GetMaxHp()) +
+                " HP)";
+        };
+
+        auto summaries = m_entries | std::views::filter(isAlive) | std::views::transform(aliveStats);
+
+        for (const auto& summary : summaries)
+        {
+            std::cout << summary << "\n";
+        }
+    }
+
     template <typename U>
         requires std::derived_from<U, T>
     void MergeFrom(const TurnTracker<U>& other)
