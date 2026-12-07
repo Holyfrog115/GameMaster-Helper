@@ -89,7 +89,10 @@ int main()
     // copy_if
     std::cout << "copy_if:\n";
     Party party{std::vector<std::shared_ptr<PlayerCharacter>>{character1, character2, character3}};
-    character1->TakeDamage(300);
+    while (!character1->IsDefeated())
+    {
+        character1->TakeDamage(300);
+    }
     Party partyAlive = party.GetAliveMembers();
     std::cout << "Party:\n";
     party.PrintParty();
