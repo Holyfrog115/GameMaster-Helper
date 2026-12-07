@@ -182,9 +182,6 @@ public:
         requires std::derived_from<U, T>
     void MergeFrom(const TurnTracker<U>& other)
     {
-        for (const auto& entry : other.GetEntries())
-        {
-            Add(entry.creature, entry.initiative);
-        }
+        std::ranges::for_each(other.GetEntries(), [this](const auto& entry) { Add(entry.creature, entry.initiative); });
     }
 };
