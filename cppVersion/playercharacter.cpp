@@ -38,6 +38,7 @@ PlayerCharacter::PlayerCharacter(const PlayerCharacter& other)
     m_failedSavingThrows     = other.m_failedSavingThrows;
     m_isDefeated             = other.m_isDefeated;
     m_level                  = other.m_level;
+    m_wallet                 = other.m_wallet;
     std::cout << "PlayerCharacter(const PlayerCharacter& other) -> объект скопирован\n";
 }
 
@@ -55,6 +56,7 @@ PlayerCharacter& PlayerCharacter::operator=(const PlayerCharacter& other)
     m_failedSavingThrows     = other.m_failedSavingThrows;
     m_isDefeated             = other.m_isDefeated;
     m_level                  = other.m_level;
+    m_wallet                 = other.m_wallet;
 
     return *this;
 }
@@ -186,7 +188,7 @@ bool PlayerCharacter::operator==(const PlayerCharacter& other) const
                           (m_attributes && other.m_attributes && *m_attributes == *other.m_attributes);
     if (GetName() == other.GetName() && GetCurrentHp() == other.GetCurrentHp() && GetMaxHp() == other.GetMaxHp() &&
         sameAttributes && m_level == other.GetLevel() && IsDefeated() == other.IsDefeated() &&
-        m_class == other.GetClass())
+        m_class == other.GetClass() && m_wallet == other.m_wallet)
     {
         return true;
     }
@@ -198,4 +200,26 @@ std::string PlayerCharacter::Describe() const
 {
     return "Персонаж игрока: " + GetName() + " (" + m_class + ", ур. " + std::to_string(m_level) +
            ", HP: " + std::to_string(GetCurrentHp()) + "/" + std::to_string(GetMaxHp()) + ")";
+}
+
+void PlayerCharacter::AddCoins(Coins amount)
+{
+    if (amount < Coins{})
+    {
+        throw InvalidStatException("Сумма пополнения не может быть отрицательной.");
+    }
+    m_wallet += amount;
+}
+
+void PlayerCharacter::SpendCoins(Coins amount)
+{
+    if (amount < Coins{})
+    {
+        throw InvalidStatException("Сумма списания не может быть отрицательной.");
+    }
+    if (m_wallet < amount)
+    {
+        throw GameRuleException("Недостаточно монет в кошельке персонажа \"" + GetName() + "\".");
+    }
+    m_wallet -= amount;
 }

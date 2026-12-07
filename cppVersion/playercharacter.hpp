@@ -1,5 +1,6 @@
 #pragma once
 #include "basecreature.hpp"
+#include "coins.hpp"
 #include "exceptions.hpp"
 #include <iostream>
 #include <string>
@@ -13,6 +14,7 @@ private:
     int m_successfulSavingThrows = 0;
     int m_failedSavingThrows     = 0;
     std::string m_class;
+    Coins m_wallet = Coins();
 
 public:
     PlayerCharacter(int str, int dex, int con, int intelligence, int wis, int cha, const std::string& name, int level,
@@ -34,6 +36,11 @@ public:
     std::string GetClass() const
     {
         return m_class;
+    }
+
+    const Coins& GetWallet() const
+    {
+        return m_wallet;
     }
 
     void SetLevel(int level)
@@ -60,6 +67,8 @@ public:
     void LeaveParty(Party& party);
     void PrintCategory() const;
     void TakeDamage(int damage) override;
+    void AddCoins(Coins amount);
+    void SpendCoins(Coins amount);
 
     bool operator==(const PlayerCharacter& other) const;
     std::string Describe() const override;
