@@ -13,6 +13,7 @@ private:
     int m_level;
     int m_successfulSavingThrows = 0;
     int m_failedSavingThrows     = 0;
+    int m_xp                     = 0;
     std::string m_class;
     Coins m_wallet = Coins();
 
@@ -43,6 +44,20 @@ public:
         return m_wallet;
     }
 
+    int GetXp() const
+    {
+        return m_xp;
+    }
+
+    int GetXpToNextLevel() const
+    {
+        if (m_level >= 20)
+        {
+            return 0;
+        }
+        return (m_level * 300) - m_xp;
+    }
+
     void SetLevel(int level)
     {
         if (level < 1 || level > 20)
@@ -69,7 +84,7 @@ public:
     void TakeDamage(int damage) override;
     void AddCoins(Coins amount);
     void SpendCoins(Coins amount);
-
     bool operator==(const PlayerCharacter& other) const;
     std::string Describe() const override;
+    void AddXp(int amount);
 };

@@ -223,3 +223,18 @@ void PlayerCharacter::SpendCoins(Coins amount)
     }
     m_wallet -= amount;
 }
+
+void PlayerCharacter::AddXp(int amount)
+{
+    if (amount < 0)
+    {
+        throw InvalidStatException("Количество опыта не может быть отрицательным.");
+    }
+
+    m_xp += amount;
+    while (m_level < 20 && m_xp >= m_level * 300)
+    {
+        m_xp -= m_level * 300;
+        LevelUp();
+    }
+}
