@@ -19,6 +19,7 @@ public:
     {
         return m_members;
     }
+    std::vector<std::shared_ptr<PlayerCharacter>> GetAliveMembers() const;
     void AddCharacter(std::shared_ptr<PlayerCharacter> character);
     void AddCharacter(const std::vector<std::shared_ptr<PlayerCharacter>>& characters);
     void RemoveCharacter(size_t index);

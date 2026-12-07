@@ -148,3 +148,11 @@ void Party::SortByLevel()
                       [](const std::shared_ptr<PlayerCharacter>& a, const std::shared_ptr<PlayerCharacter>& b)
                       { return a->GetLevel() > b->GetLevel(); });
 }
+
+std::vector<std::shared_ptr<PlayerCharacter>> Party::GetAliveMembers() const
+{
+    std::vector<std::shared_ptr<PlayerCharacter>> alive;
+    std::ranges::copy_if(m_members, std::back_inserter(alive),
+                         [](const std::shared_ptr<PlayerCharacter>& member) { return !member->IsDefeated(); });
+    return alive;
+}
