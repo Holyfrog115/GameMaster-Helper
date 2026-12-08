@@ -10,6 +10,7 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
     private int successfulSavingThrows = 0;
     private int failedSavingThrows = 0;
     private String characterClass;
+    private int xp = 0;
     private Coins wallet = new Coins();
 
     public PlayerCharacter(int str, int dex, int con, int intel, int wis, int cha,
@@ -36,6 +37,7 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
         this.successfulSavingThrows = other.successfulSavingThrows;
         this.failedSavingThrows = other.failedSavingThrows;
         this.level = other.level;
+        this.xp = other.xp;
         this.wallet = other.wallet;
         System.out.println("PlayerCharacter(const PlayerCharacter& other) -> объект скопирован");
     }
@@ -62,6 +64,17 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
 
     public Coins getWallet() {
         return wallet;
+    }
+
+    public int getXp() {
+        return xp;
+    }
+
+    public int getXpToNextLevel() {
+        if (level >= 20) {
+            return 0;
+        }
+        return (level * 300) - xp;
     }
 
     // Set методы
@@ -144,13 +157,14 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
         }
         PlayerCharacter other = (PlayerCharacter) obj;
         return level == other.level
+                && xp == other.xp
                 && Objects.equals(characterClass, other.characterClass)
                 && Objects.equals(wallet, other.wallet);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), level, characterClass, wallet);
+        return Objects.hash(super.hashCode(), level, xp, characterClass, wallet);
     }
 
     public static void printCategory() {
@@ -193,5 +207,17 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
             throw new GameRuleException("Недостаточно монет в кошельке персонажа \"" + getName() + "\".");
         }
         wallet = wallet.minus(amount);
+    }
+
+    public void addXp(int amount) {
+        if (amount < 0) {
+            throw new InvalidStatException("Количество опыта не может быть отрицательным.");
+        }
+
+        xp += amount;
+        while (level < 20 && xp >= level * 300) {
+            xp -= level * 300;
+            levelUp();
+        }
     }
 }
