@@ -1,8 +1,6 @@
 package com.github.holyfrog115.gmhelper.model;
 
-import java.util.ArrayList;
-import java.util.LinkedList;
-import java.util.List;
+import java.util.*;
 
 public class TurnTracker<T extends BaseCreature> {
     public record Entry<E extends BaseCreature>(E creature, int initiative) {
@@ -44,16 +42,16 @@ public class TurnTracker<T extends BaseCreature> {
             return;
         }
 
-        for (Entry<T> entry : entries) {
-            if (entry.creature() == creature) {
-                return;
-            }
+        boolean alreadyExists = entries.stream().anyMatch(entry -> entry.creature() == creature);
+        if (alreadyExists) {
+            return;
         }
 
-        int pos = 0;
-        while (pos < entries.size() && entries.get(pos).initiative() >= initiative) {
-            pos++;
-        }
+        int pos = entries.stream()
+                .filter(entry -> entry.initiative() < initiative)
+                .findFirst()
+                .map(entries::indexOf)
+                .orElse(entries.size());
 
         entries.add(pos, new Entry<>(creature, initiative));
         logEvent(creature.getName() + " вступает в бой (инициатива " + initiative + ")");
@@ -74,15 +72,11 @@ public class TurnTracker<T extends BaseCreature> {
     }
 
     public void removeDefeated() {
-        int i = 0;
-        while (i < entries.size()) {
-            if (entries.get(i).creature().isDefeated()) {
-                logEvent(entries.get(i).creature().getName() + " выбывает из боя");
-                entries.remove(i);
-            } else {
-                i++;
-            }
-        }
+        entries.stream()
+                .filter(entry -> entry.creature().isDefeated())
+                .forEach(entry -> logEvent(entry.creature().getName() + " выбывает из боя"));
+
+        entries.removeIf(entry -> entry.creature().isDefeated());
     }
 
     public List<String> getCombatLog() {
@@ -101,6 +95,32 @@ public class TurnTracker<T extends BaseCreature> {
         for (String record : combatLog) {
             System.out.println("  - " + record);
         }
+    }
+
+    public void findLowestHp() {
+        if (entries.isEmpty()) {
+            System.out.println("Трекер ходов пуст");
+            return;
+        }
+        Entry<T> minHp = Collections.min(
+                entries,
+                Comparator.comparingInt(entry -> entry.creature().getCurrentHp())
+        );
+        System.out.println("Самое раненое существо: " + minHp.creature().getName()
+                + " (" + minHp.creature().getCurrentHp() + "/" + minHp.creature().getMaxHp() + " HP)");
+    }
+
+    public void findHighestHp() {
+        if (entries.isEmpty()) {
+            System.out.println("Трекер ходов пуст");
+            return;
+        }
+        Entry<T> maxHp = Collections.max(
+                entries,
+                Comparator.comparingInt(entry -> entry.creature().getCurrentHp())
+        );
+        System.out.println("Самое живучее существо: " + maxHp.creature().getName()
+                + " (" + maxHp.creature().getCurrentHp() + "/" + maxHp.creature().getMaxHp() + " HP)");
     }
 
     public <U extends T> void mergeFrom(TurnTracker<U> other) {
