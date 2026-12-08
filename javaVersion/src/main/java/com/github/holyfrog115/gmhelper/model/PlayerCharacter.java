@@ -10,6 +10,7 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
     private int successfulSavingThrows = 0;
     private int failedSavingThrows = 0;
     private String characterClass;
+    private Coins wallet = new Coins();
 
     public PlayerCharacter(int str, int dex, int con, int intel, int wis, int cha,
                            String name, int level, int maxHp, String characterClass) {
@@ -35,6 +36,7 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
         this.successfulSavingThrows = other.successfulSavingThrows;
         this.failedSavingThrows = other.failedSavingThrows;
         this.level = other.level;
+        this.wallet = other.wallet;
         System.out.println("PlayerCharacter(const PlayerCharacter& other) -> объект скопирован");
     }
 
@@ -56,6 +58,10 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
 
     public String getCharacterClass() {
         return characterClass;
+    }
+
+    public Coins getWallet() {
+        return wallet;
     }
 
     // Set методы
@@ -138,12 +144,13 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
         }
         PlayerCharacter other = (PlayerCharacter) obj;
         return level == other.level
-                && Objects.equals(characterClass, other.characterClass);
+                && Objects.equals(characterClass, other.characterClass)
+                && Objects.equals(wallet, other.wallet);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), level, characterClass);
+        return Objects.hash(super.hashCode(), level, characterClass, wallet);
     }
 
     public static void printCategory() {
@@ -169,5 +176,22 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
         } else {
             super.takeDamage(damage);
         }
+    }
+
+    public void addCoins(Coins amount) {
+        if (amount == null || amount.compareTo(new Coins()) < 0) {
+            throw new InvalidStatException("Сумма пополнения не может быть отрицательной.");
+        }
+        wallet = wallet.plus(amount);
+    }
+
+    public void spendCoins(Coins amount) {
+        if (amount == null || amount.compareTo(new Coins()) < 0) {
+            throw new InvalidStatException("Сумма списания не может быть отрицательной.");
+        }
+        if (wallet.compareTo(amount) < 0) {
+            throw new GameRuleException("Недостаточно монет в кошельке персонажа \"" + getName() + "\".");
+        }
+        wallet = wallet.minus(amount);
     }
 }
