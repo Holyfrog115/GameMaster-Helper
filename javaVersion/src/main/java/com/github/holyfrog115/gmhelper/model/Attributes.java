@@ -2,33 +2,33 @@ package com.github.holyfrog115.gmhelper.model;
 
 import com.github.holyfrog115.gmhelper.exception.InvalidStatException;
 
+import java.util.Arrays;
 import java.util.Objects;
 
 public class Attributes implements AutoCloseable {
-    private int strength;
-    private int dexterity;
-    private int constitution;
-    private int intelligence;
-    private int wisdom;
-    private int charisma;
+    private static final int STR = 0;
+    private static final int DEX = 1;
+    private static final int CON = 2;
+    private static final int INT = 3;
+    private static final int WIS = 4;
+    private static final int CHA = 5;
+
+    private final int[] scores;
 
     public Attributes(int strength, int dexterity, int constitution, int intelligence, int wisdom, int charisma) {
-        this.strength = validAttribute(strength);
-        this.dexterity = validAttribute(dexterity);
-        this.constitution = validAttribute(constitution);
-        this.intelligence = validAttribute(intelligence);
-        this.wisdom = validAttribute(wisdom);
-        this.charisma = validAttribute(charisma);
+        this.scores = new int[]{
+                validAttribute(strength),
+                validAttribute(dexterity),
+                validAttribute(constitution),
+                validAttribute(intelligence),
+                validAttribute(wisdom),
+                validAttribute(charisma)
+        };
         System.out.println("Объект класса Attributes создан");
     }
 
     public Attributes(Attributes other) {
-        this.strength = validAttribute(other.strength);
-        this.dexterity = validAttribute(other.dexterity);
-        this.constitution = validAttribute(other.constitution);
-        this.intelligence = validAttribute(other.intelligence);
-        this.wisdom = validAttribute(other.wisdom);
-        this.charisma = validAttribute(other.charisma);
+        this.scores = other.scores.clone();
         System.out.println("Объект класса Attributes создан");
     }
 
@@ -40,70 +40,74 @@ public class Attributes implements AutoCloseable {
     // get методы
 
     public int getStrength() {
-        return strength;
+        return scores[STR];
     }
 
     public int getDexterity() {
-        return dexterity;
+        return scores[DEX];
     }
 
     public int getCharisma() {
-        return charisma;
+        return scores[CHA];
     }
 
     public int getConstitution() {
-        return constitution;
+        return scores[CON];
     }
 
     public int getIntelligence() {
-        return intelligence;
+        return scores[INT];
     }
 
     public int getWisdom() {
-        return wisdom;
+        return scores[WIS];
+    }
+
+    public int[] getScores() {
+        return scores;
     }
 
     // set методы
 
     public void setCharisma(int charisma) {
-        this.charisma = validAttribute(charisma);
+        scores[CHA] = validAttribute(charisma);
     }
 
     public void setConstitution(int constitution) {
-        this.constitution = validAttribute(constitution);
+        scores[CON] = validAttribute(constitution);
     }
 
     public void setDexterity(int dexterity) {
-        this.dexterity = validAttribute(dexterity);
+        scores[DEX] = validAttribute(dexterity);
     }
 
     public void setIntelligence(int intelligence) {
-        this.intelligence = validAttribute(intelligence);
+        scores[INT] = validAttribute(intelligence);
     }
 
     public void setStrength(int strength) {
-        this.strength = validAttribute(strength);
+        scores[STR] = validAttribute(strength);
     }
 
     public void setWisdom(int wisdom) {
-        this.wisdom = validAttribute(wisdom);
+        scores[WIS] = validAttribute(wisdom);
     }
 
     public int calculateModifier(String attribute) {
         attribute = attribute.toLowerCase();
         return switch (attribute) {
-            case "str", "strength" -> (strength - 10) / 2;
-            case "dex", "dexterity" -> (dexterity - 10) / 2;
-            case "con", "constitution" -> (constitution - 10) / 2;
-            case "int", "intelligence" -> (intelligence - 10) / 2;
-            case "wis", "wisdom" -> (wisdom - 10) / 2;
-            case "cha", "charisma" -> (charisma - 10) / 2;
+            case "str", "strength" -> (scores[STR] - 10) / 2;
+            case "dex", "dexterity" -> (scores[DEX] - 10) / 2;
+            case "con", "constitution" -> (scores[CON] - 10) / 2;
+            case "int", "intelligence" -> (scores[INT] - 10) / 2;
+            case "wis", "wisdom" -> (scores[WIS] - 10) / 2;
+            case "cha", "charisma" -> (scores[CHA] - 10) / 2;
             default -> 0;
         };
     }
 
     public int calculateCarryingCapacity() {
-        return strength * 15;
+        return scores[STR] * 15;
     }
 
     private int validAttribute(int attribute) {
@@ -120,7 +124,9 @@ public class Attributes implements AutoCloseable {
            | СИЛ | ЛОВ | ТЕЛ | ИНТ | МУД | ХАР |
            +-----+-----+-----+-----+-----+-----+
            | %3d | %3d | %3d | %3d | %3d | %3d |
-           +-----+-----+-----+-----+-----+-----+""".formatted(strength, dexterity, constitution, intelligence, wisdom, charisma);
+           +-----+-----+-----+-----+-----+-----+""".formatted(scores[STR], scores[DEX],
+                                                              scores[CON], scores[INT],
+                                                              scores[WIS], scores[CHA]);
     }
 
     @Override
@@ -132,16 +138,11 @@ public class Attributes implements AutoCloseable {
             return false;
         }
         Attributes other = (Attributes) obj;
-        return strength == other.strength
-                && dexterity == other.dexterity
-                && constitution == other.constitution
-                && intelligence == other.intelligence
-                && wisdom == other.wisdom
-                && charisma == other.charisma;
+        return Arrays.equals(scores, other.scores);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(strength, dexterity, constitution, intelligence, wisdom, charisma);
+        return Objects.hash(scores[STR], scores[DEX], scores[CON], scores[INT], scores[WIS], scores[CHA]);
     }
 }
