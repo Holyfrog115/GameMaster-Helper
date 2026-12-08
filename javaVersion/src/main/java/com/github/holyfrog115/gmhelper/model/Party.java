@@ -22,6 +22,10 @@ public class Party {
         System.out.println("Объект класса Party был создан.");
     }
 
+    public List<PlayerCharacter> getMembers() {
+        return members;
+    }
+
     public void addCharacter(PlayerCharacter character) {
         if (character != null && !members.contains(character)) {
             members.add(character);
@@ -45,12 +49,7 @@ public class Party {
     }
 
     public void removeCharacter(PlayerCharacter character) {
-        for (int i = 0; i < members.size(); i++) {
-            if (members.get(i) == character) {
-                members.remove(i);
-                return;
-            }
-        }
+        members.removeIf(member -> member == character);
     }
 
     public int calcAvgLevel() {
@@ -69,24 +68,14 @@ public class Party {
         if (name == null) {
             return false;
         }
-        for (PlayerCharacter character : members) {
-            if (character.getName().contains(name)) {
-                return true;
-            }
-        }
-        return false;
+        return members.stream().anyMatch(member -> member.getName().contains(name));
     }
 
     public boolean searchCharacterByFullName(String name) {
         if (name == null) {
             return false;
         }
-        for (PlayerCharacter character : members) {
-            if (character.getName().equals(name)) {
-                return true;
-            }
-        }
-        return false;
+        return members.stream().anyMatch(member -> member.getName().equals(name));
     }
 
     @Override
@@ -143,5 +132,9 @@ public class Party {
         int goldPerMember = totalGold / members.size();
 
         System.out.println("Каждому участнику: +" + xpPerMember + " опыта, " + goldPerMember + " золота.");
+    }
+
+    public void sortByLevel() {
+        members.sort((a, b) -> Integer.compare(b.getLevel(), a.getLevel()));
     }
 }
