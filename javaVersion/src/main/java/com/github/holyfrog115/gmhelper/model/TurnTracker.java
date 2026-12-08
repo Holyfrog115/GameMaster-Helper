@@ -123,6 +123,15 @@ public class TurnTracker<T extends BaseCreature> {
                 + " (" + maxHp.creature().getCurrentHp() + "/" + maxHp.creature().getMaxHp() + " HP)");
     }
 
+    public void printAliveSummaries() {
+        entries.stream()
+                .filter(entry -> !entry.creature().isDefeated())
+                .map(entry -> entry.creature().getName()
+                        + " [Инициатива " + entry.initiative() + "] ("
+                        + entry.creature().getCurrentHp() + "/" + entry.creature().getMaxHp() + " HP)")
+                .forEach(System.out::println);
+    }
+
     public <U extends T> void mergeFrom(TurnTracker<U> other) {
         if (other == null) {
             return;
