@@ -96,6 +96,10 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
         return attributes.getCharisma();
     }
 
+    public int[] getAttributesScores() {
+        return attributes.getScores();
+    }
+
     public void setName(String name) {
         this.name = name;
     }
