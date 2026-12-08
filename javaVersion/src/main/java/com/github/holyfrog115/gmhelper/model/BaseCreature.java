@@ -4,13 +4,13 @@ import com.github.holyfrog115.gmhelper.exception.InvalidStatException;
 import com.github.holyfrog115.gmhelper.utils.DiceUtils;
 
 import java.util.Objects;
-import java.util.concurrent.CompletionService;
+import java.util.function.Function;
 
 public abstract class BaseCreature implements Comparable<BaseCreature> {
     private String name;
     private int currentHp;
     private int maxHp;
-    private DamagePolicy damagePolicy = new NormalDamagePolicy();
+    private Function<Integer, Integer> damagePolicy = damage -> damage;
     private static int creatureCount = 0;
 
     protected boolean isDefeated = false;
@@ -40,7 +40,7 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
         this.currentHp = other.getCurrentHp();
         this.maxHp = other.getMaxHp();
         this.attributes = other.attributes;
-        this.damagePolicy = other.damagePolicy;
+        this.damagePolicy = other.damagePolicy != null ? other.damagePolicy : damage -> damage;
         this.isDefeated = other.isDefeated;
         creatureCount++;
 
@@ -149,13 +149,16 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
     }
 
     public void takeDamage(int damage) {
+        if (isDefeated) {
+            throw new DeadCreatureException(getName());
+        }
         if (damage < 0) {
             throw new InvalidStatException("Значение урона не может быть отрицательным.");
         }
 
-        int actualDamage = damagePolicy.modifyDamage(damage);
+        int actualDamage = damagePolicy.apply(damage);
         System.out.println(name + " получает " + actualDamage + " урона (базовый: " + damage
-                + ", правило: " + damagePolicy.getPolicyName() + ")");
+                + ")");
         if (currentHp - actualDamage < 0) {
             currentHp = 0;
         } else {
@@ -201,10 +204,11 @@ public abstract class BaseCreature implements Comparable<BaseCreature> {
         System.out.println("Категория: Базовое существо");
     }
 
-    public void setDamagePolicy(DamagePolicy policy) {
-        if (policy != null) {
-            this.damagePolicy = policy;
+    public void setDamagePolicy(Function<Integer, Integer> policy) {
+        if (policy == null) {
+            throw new InvalidStatException("Политика расчёта урона не может быть пустой.");
         }
+        this.damagePolicy = policy;
     }
 
     @Override
