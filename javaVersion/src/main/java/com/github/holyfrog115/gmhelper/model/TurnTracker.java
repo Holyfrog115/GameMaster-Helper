@@ -1,6 +1,7 @@
 package com.github.holyfrog115.gmhelper.model;
 
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
 
 public class TurnTracker<T extends BaseCreature> {
@@ -9,10 +10,17 @@ public class TurnTracker<T extends BaseCreature> {
 
     private final String encounterName;
     private final List<Entry<T>> entries = new ArrayList<>();
+    private final LinkedList<String> combatLog = new LinkedList<>();
+    private final int maxLogSize;
     private int round = 0;
 
     public TurnTracker(String encounterName) {
+        this(encounterName, 5);
+    }
+
+    public TurnTracker(String encounterName, int maxLogSize) {
         this.encounterName = encounterName;
+        this.maxLogSize = maxLogSize > 0 ? maxLogSize : 1;
     }
 
     public String getName() {
@@ -48,6 +56,7 @@ public class TurnTracker<T extends BaseCreature> {
         }
 
         entries.add(pos, new Entry<>(creature, initiative));
+        logEvent(creature.getName() + " вступает в бой (инициатива " + initiative + ")");
     }
 
     public T get(int index) {
@@ -56,6 +65,7 @@ public class TurnTracker<T extends BaseCreature> {
 
     public void runRound() {
         round++;
+        logEvent("Начался раунд " + round);
         System.out.println("--- " + encounterName + " | Раунд " + round + " ---");
         for (Entry<T> entry : entries) {
             System.out.print(entry.creature().getName() + " [Инициатива " + entry.initiative() + "] ");
@@ -67,10 +77,29 @@ public class TurnTracker<T extends BaseCreature> {
         int i = 0;
         while (i < entries.size()) {
             if (entries.get(i).creature().isDefeated()) {
+                logEvent(entries.get(i).creature().getName() + " выбывает из боя");
                 entries.remove(i);
             } else {
                 i++;
             }
+        }
+    }
+
+    public List<String> getCombatLog() {
+        return combatLog;
+    }
+
+    public void logEvent(String message) {
+        combatLog.addFirst(message);
+        if (combatLog.size() > maxLogSize) {
+            combatLog.removeLast();
+        }
+    }
+
+    public void printCombatLog() {
+        System.out.println("Боевой журнал \"" + encounterName + "\" (последние " + combatLog.size() + "):");
+        for (String record : combatLog) {
+            System.out.println("  - " + record);
         }
     }
 
