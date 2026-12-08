@@ -137,4 +137,10 @@ public class Party {
     public void sortByLevel() {
         members.sort((a, b) -> Integer.compare(b.getLevel(), a.getLevel()));
     }
+
+    public List<PlayerCharacter> getAliveMembers() {
+        return members.stream()
+                .filter(member -> !member.isDefeated())
+                .toList();
+    }
 }
