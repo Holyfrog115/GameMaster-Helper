@@ -1,11 +1,10 @@
 #pragma once
 #include "basecreature.hpp"
 #include "exceptions.hpp"
-#include "ilootable.hpp"
 #include <iostream>
 #include <string>
 
-class EnemyCreature : public BaseCreature, public Ilootable
+class EnemyCreature : public BaseCreature
 {
 private:
     double m_challengeRating;
@@ -56,17 +55,10 @@ public:
         m_type = type;
     }
 
-    int GetXpReward() const override
+    int GetXpReward() const
     {
         return m_xpReward;
     }
-
-    int GetGoldReward() const override
-    {
-        return static_cast<int>(m_challengeRating * 20);
-    }
-
-    std::string GetLootDescription() const override;
 
     void PrintInfo() const override;
     void TakeTurn() override;

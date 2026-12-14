@@ -58,12 +58,6 @@ void EnemyCreature::TakeTurn()
     }
 }
 
-std::string EnemyCreature::GetLootDescription() const
-{
-    return "Награды за победу над " + GetName() + ":\n" + " - " + std::to_string(GetGoldReward()) + " золота\n" +
-           " - " + std::to_string(GetXpReward()) + " опыта\n";
-}
-
 bool EnemyCreature::operator==(const EnemyCreature& other) const
 {
     return GetName() == other.GetName() && GetCurrentHp() == other.GetCurrentHp() && GetMaxHp() == other.GetMaxHp() &&
