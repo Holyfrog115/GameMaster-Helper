@@ -1,5 +1,6 @@
 #include "basecreature.hpp"
 #include "exceptions.hpp"
+#include "normaldp.hpp"
 #include "utility.hpp"
 #include <iostream>
 #include <memory>
@@ -7,7 +8,7 @@
 BaseCreature::BaseCreature(const std::string& name, int maxHp, int strength, int dexterity, int constitution,
                            int intelligence, int wisdom, int charisma, int armorClass)
     : m_name{name}
-    , m_damagePolicy{[](int damage) { return damage; }}
+    , m_damagePolicy{std::make_shared<NormalDamagePolicy>()}
     , m_attributes{strength, dexterity, constitution, intelligence, wisdom, charisma}
 {
     if (maxHp < 1)
@@ -34,7 +35,7 @@ BaseCreature::BaseCreature(const BaseCreature& other)
     , m_currentHp{other.GetCurrentHp()}
     , m_maxHp{other.GetMaxHp()}
     , m_armorClass{other.m_armorClass}
-    , m_damagePolicy{other.m_damagePolicy ? other.m_damagePolicy : [](int damage) { return damage; }}
+    , m_damagePolicy{other.m_damagePolicy ? other.m_damagePolicy : std::make_shared<NormalDamagePolicy>()}
     , m_attributes{other.m_attributes}
     , m_isDefeated{other.m_isDefeated}
 {
@@ -65,8 +66,7 @@ BaseCreature& BaseCreature::operator=(const BaseCreature& other)
     m_currentHp    = other.m_currentHp;
     m_maxHp        = other.m_maxHp;
     m_armorClass   = other.m_armorClass;
-    m_damagePolicy = other.m_damagePolicy ? other.m_damagePolicy : [](int damage) { return damage; };
-    m_attributes   = other.m_attributes;
+    m_damagePolicy = other.m_damagePolicy ? other.m_damagePolicy : std::make_shared<NormalDamagePolicy>();
     m_isDefeated   = other.m_isDefeated;
 
     return *this;
@@ -89,18 +89,23 @@ int BaseCreature::TakeDamage(int damage)
         throw InvalidStatException("Значение урона не может быть отрицательным.");
     }
 
-    int actualDamage = std::max(0, m_damagePolicy(damage));
+    int actualDamage = std::max(0, m_damagePolicy->ModifyDamage(damage));
     m_currentHp      = std::max(0, m_currentHp - actualDamage);
     return actualDamage;
 }
 
-void BaseCreature::SetDamagePolicy(std::function<int(int)> policy)
+void BaseCreature::SetDamagePolicy(std::shared_ptr<IDamagePolicy> policy)
 {
     if (!policy)
     {
         throw InvalidStatException("Политика расчёта урона не может быть пустой.");
     }
     m_damagePolicy = std::move(policy);
+}
+
+std::string BaseCreature::GetDamagePolicyName() const
+{
+    return m_damagePolicy ? m_damagePolicy->GetPolicyName() : "Обычный урон (x1)";
 }
 
 int BaseCreature::Heal(int heal)

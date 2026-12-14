@@ -1,7 +1,7 @@
 #pragma once
 #include "attributes.hpp"
 #include "exceptions.hpp"
-#include <functional>
+#include "idamagepolicy.hpp"
 #include <memory>
 #include <string>
 
@@ -12,8 +12,8 @@ private:
     int m_currentHp;
     int m_maxHp;
     int m_armorClass;
-    inline static int s_creatureCount      = 0;
-    std::function<int(int)> m_damagePolicy = [](int damage) { return damage; };
+    inline static int s_creatureCount = 0;
+    std::shared_ptr<IDamagePolicy> m_damagePolicy;
 
 protected:
     Attributes m_attributes;
@@ -160,7 +160,8 @@ public:
     virtual void PrintInfo() const;
     virtual void TakeTurn() = 0;
     void PrintCategory() const;
-    void SetDamagePolicy(std::function<int(int)> policy);
+    void SetDamagePolicy(std::shared_ptr<IDamagePolicy> policy);
+    std::string GetDamagePolicyName() const;
     virtual std::string Describe() const = 0;
 };
 

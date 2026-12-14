@@ -1,6 +1,7 @@
 #pragma once
 #include "idamagepolicy.hpp"
 #include <memory>
+#include <string>
 
 class NormalDamagePolicy : public IDamagePolicy
 {
