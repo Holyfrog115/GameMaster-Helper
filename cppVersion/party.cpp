@@ -3,36 +3,30 @@
 #include "playercharacter.hpp"
 #include <algorithm>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 
-Party::Party()
+Party::Party(std::string name)
+    : m_name{std::move(name)}
 {
-    std::cout << "Объект класса Party был создан.\n";
 }
 
 Party::Party(std::shared_ptr<PlayerCharacter> character)
 {
-    AddCharacter(character);
-    std::cout << "Объект класса Party был создан.\n";
+    AddCharacter(std::move(character));
 }
 
 Party::Party(const std::vector<std::shared_ptr<PlayerCharacter>>& characters)
 {
     AddCharacter(characters);
-    std::cout << "Объект класса Party был создан.\n";
-}
-
-Party::~Party() noexcept
-{
-    std::cout << "Объект класса Party был удален.\n";
 }
 
 void Party::AddCharacter(std::shared_ptr<PlayerCharacter> character)
 {
     if (character != nullptr && std::find(m_members.begin(), m_members.end(), character) == m_members.end())
     {
-        m_members.push_back(character);
+        m_members.push_back(std::move(character));
     }
 }
 
@@ -51,7 +45,7 @@ void Party::RemoveCharacter(size_t index)
         throw std::out_of_range("Некорректный номер участника группы.");
     }
     --index;
-    m_members.erase(m_members.begin() + index);
+    m_members.erase(m_members.begin() + static_cast<std::ptrdiff_t>(index));
 }
 
 void Party::RemoveCharacter(const PlayerCharacter* character)
@@ -73,73 +67,68 @@ int Party::CalcAvgLevel() const
         totalLevel += character->GetLevel();
     }
 
-    return totalLevel / m_members.size();
+    return totalLevel / static_cast<int>(m_members.size());
 }
 
 void Party::PrintParty() const
 {
-    std::cout << "Участники группы:\n";
+    std::cout << "Отряд \"" << m_name << "\":\n";
     for (size_t i = 0; i < m_members.size(); ++i)
     {
-        std::string name = m_members[i]->GetName();
-        if (name.length() > 32)
-        {
-            name = name.substr(0, 32) + "...";
-        }
-        std::cout << i + 1 << ". " << name << "\n";
+        std::cout << i + 1 << ". " << m_members[i]->Describe() << "\n";
     }
 }
 
 bool Party::SearchCharacterByFullName(const std::string& name) const
 {
-    return std::ranges::any_of(m_members,
-                               [name](std::shared_ptr<PlayerCharacter> member) { return member->GetName() == name; });
+    return std::ranges::any_of(m_members, [&name](const std::shared_ptr<PlayerCharacter>& member)
+                               { return member->GetName() == name; });
 }
 
 bool Party::SearchCharacter(const std::string& name) const
 {
-    return std::ranges::any_of(m_members, [name](std::shared_ptr<PlayerCharacter> member)
+    return std::ranges::any_of(m_members, [&name](const std::shared_ptr<PlayerCharacter>& member)
                                { return member->GetName().find(name) != std::string::npos; });
 }
 
-void Party::DistributeReward(const Ilootable& source) const
-{
-    std::cout << source.GetLootDescription();
-
-    if (m_members.empty())
-    {
-        throw GameRuleException("Невозможно распределить награду: в группе нет участников.");
-    }
-
-    int xpPerMember   = source.GetXpReward() / static_cast<int>(m_members.size());
-    int goldPerMember = source.GetGoldReward() / static_cast<int>(m_members.size());
-
-    std::cout << "Каждому участнику: +" << xpPerMember << " опыта, " << goldPerMember << " золота.\n";
-}
-
-void Party::DistributeReward(const std::vector<const Ilootable*>& sources) const
+std::string Party::DistributeReward(const Reward& reward)
 {
     if (m_members.empty())
     {
         throw GameRuleException("Невозможно распределить награду: в группе нет участников.");
     }
 
-    int totalXp   = 0;
-    int totalGold = 0;
-    for (const Ilootable* source : sources)
+    std::ostringstream oss;
+    oss << reward.Describe() << "\n";
+
+    int count = static_cast<int>(m_members.size());
+    if (reward.GetXp() > 0)
     {
-        if (source != nullptr)
+        int xpPerMember = reward.GetXp() / count;
+        for (const auto& member : m_members)
         {
-            std::cout << source->GetLootDescription();
-            totalXp += source->GetXpReward();
-            totalGold += source->GetGoldReward();
+            member->AddXp(xpPerMember);
         }
+        oss << "Каждому участнику начислено: +" << xpPerMember << " XP\n";
     }
 
-    int xpPerMember   = totalXp / static_cast<int>(m_members.size());
-    int goldPerMember = totalGold / static_cast<int>(m_members.size());
+    if (reward.GetCoins() > Coins{})
+    {
+        Coins coinsPerMember = reward.GetCoins() / count;
+        for (const auto& member : m_members)
+        {
+            member->AddCoins(coinsPerMember);
+        }
+        oss << "Каждому участнику выдано: " << coinsPerMember << "\n";
+    }
 
-    std::cout << "Каждому участнику: +" << xpPerMember << " опыта, " << goldPerMember << " золота.\n";
+    if (reward.HasItem())
+    {
+        auto alive = GetAliveMembers();
+        oss << "Предмет \"" << reward.GetItemName() << "\" получает " << alive.front()->GetName() << "\n";
+    }
+
+    return oss.str();
 }
 
 void Party::SortByLevel()
