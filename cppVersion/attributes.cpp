@@ -9,12 +9,6 @@ Attributes::Attributes(int strength, int dexterity, int constitution, int intell
     : m_scores{ValidAttribute(strength),     ValidAttribute(dexterity), ValidAttribute(constitution),
                ValidAttribute(intelligence), ValidAttribute(wisdom),    ValidAttribute(charisma)}
 {
-    std::cout << "Объект класса Attributes был создан\n";
-}
-
-Attributes::~Attributes() noexcept
-{
-    std::cout << "Объект класса Attributes был удален\n";
 }
 
 // Get методы
@@ -91,35 +85,30 @@ int Attributes::CalculateModifier(std::string attribute) const
     std::string loweredString = LowerString(attribute);
     if (loweredString == "strength" || loweredString == "str")
     {
-        return (m_scores[STR] - 10) / 2;
+        return ScoreToModifier(m_scores[STR]);
     }
     if (loweredString == "dexterity" || loweredString == "dex")
     {
-        return (m_scores[DEX] - 10) / 2;
+        return ScoreToModifier(m_scores[DEX]);
     }
     if (loweredString == "constitution" || loweredString == "con")
     {
-        return (m_scores[CON] - 10) / 2;
+        return ScoreToModifier(m_scores[CON]);
     }
     if (loweredString == "intelligence" || loweredString == "int")
     {
-        return (m_scores[INT] - 10) / 2;
+        return ScoreToModifier(m_scores[INT]);
     }
     if (loweredString == "wisdom" || loweredString == "wis")
     {
-        return (m_scores[WIS] - 10) / 2;
+        return ScoreToModifier(m_scores[WIS]);
     }
     if (loweredString == "charisma" || loweredString == "cha")
     {
-        return (m_scores[CHA] - 10) / 2;
+        return ScoreToModifier(m_scores[CHA]);
     }
 
     return 0;
-}
-
-int Attributes::CalculateCarryingCapacity() const
-{
-    return m_scores[STR] * 15;
 }
 
 int Attributes::ValidAttribute(int attribute)
@@ -131,6 +120,12 @@ int Attributes::ValidAttribute(int attribute)
     }
 
     return attribute;
+}
+
+int Attributes::ScoreToModifier(int score) const
+{
+    int diff = score - 10;
+    return diff >= 0 ? diff / 2 : (diff - 1) / 2;
 }
 
 void Attributes::PrintAttributes() const

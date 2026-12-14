@@ -87,11 +87,6 @@ void PlayerCharacter::LevelUp()
     }
 }
 
-int PlayerCharacter::CalculateCarryingCapacity() const
-{
-    return m_attributes->CalculateCarryingCapacity();
-}
-
 void PlayerCharacter::LeaveParty(Party& party)
 {
     party.RemoveCharacter(this);

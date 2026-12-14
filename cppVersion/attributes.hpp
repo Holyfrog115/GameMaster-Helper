@@ -19,7 +19,7 @@ private:
 
 public:
     Attributes(int strength, int dexterity, int constitution, int intelligence, int wisdom, int charisma);
-    ~Attributes() noexcept;
+    ~Attributes() noexcept = default;
 
     int GetStrength() const;
     int GetDexterity() const;
@@ -37,9 +37,9 @@ public:
     void SetCharisma(int charisma);
 
     int CalculateModifier(std::string attribute) const;
-    int CalculateCarryingCapacity() const;
     static int ValidAttribute(int attribute);
     void PrintAttributes() const;
+    int ScoreToModifier(int score) const;
 
     bool operator==(const Attributes& other) const = default;
 };

@@ -76,7 +76,6 @@ public:
     }
 
     void LevelUp();
-    int CalculateCarryingCapacity() const;
     void PrintInfo() const override;
     void TakeTurn() override;
     void LeaveParty(Party& party);
