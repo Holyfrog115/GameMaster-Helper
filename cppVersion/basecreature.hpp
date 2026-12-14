@@ -11,11 +11,12 @@ private:
     std::string m_name;
     int m_currentHp;
     int m_maxHp;
+    int m_armorClass;
     inline static int s_creatureCount      = 0;
     std::function<int(int)> m_damagePolicy = [](int damage) { return damage; };
 
 protected:
-    std::shared_ptr<Attributes> m_attributes;
+    Attributes m_attributes;
     bool m_isDefeated = false;
     BaseCreature(const BaseCreature& other);
     BaseCreature(BaseCreature&& other) noexcept;
@@ -24,11 +25,12 @@ protected:
 
 public:
     BaseCreature(const std::string& name, int maxHp, int strength, int dexterity, int constitution, int intelligence,
-                 int wisdom, int charisma);
+                 int wisdom, int charisma, int armorClass);
     BaseCreature();
     virtual ~BaseCreature() noexcept;
 
     virtual std::unique_ptr<BaseCreature> Clone() const = 0;
+    virtual int GetProficiencyBonus() const             = 0;
 
     static int GetCreatureCount()
     {
@@ -51,33 +53,37 @@ public:
     {
         return m_maxHp;
     }
+    int GetArmorClass() const
+    {
+        return m_armorClass;
+    }
     int GetStrength() const
     {
-        return m_attributes->GetStrength();
+        return m_attributes.GetStrength();
     }
     int GetDexterity() const
     {
-        return m_attributes->GetDexterity();
+        return m_attributes.GetDexterity();
     }
     int GetConstitution() const
     {
-        return m_attributes->GetConstitution();
+        return m_attributes.GetConstitution();
     }
     int GetIntelligence() const
     {
-        return m_attributes->GetIntelligence();
+        return m_attributes.GetIntelligence();
     }
     int GetWisdom() const
     {
-        return m_attributes->GetWisdom();
+        return m_attributes.GetWisdom();
     }
     int GetCharisma() const
     {
-        return m_attributes->GetCharisma();
+        return m_attributes.GetCharisma();
     }
     const std::array<int, 6>& GetAttributeScores() const
     {
-        return m_attributes->GetScores();
+        return m_attributes.GetScores();
     }
 
     void SetName(std::string name)
@@ -116,31 +122,39 @@ public:
     }
     void SetStrength(int strength)
     {
-        m_attributes->SetStrength(strength);
+        m_attributes.SetStrength(strength);
     }
     void SetDexterity(int dexterity)
     {
-        m_attributes->SetDexterity(dexterity);
+        m_attributes.SetDexterity(dexterity);
     }
     void SetConstitution(int constitution)
     {
-        m_attributes->SetConstitution(constitution);
+        m_attributes.SetConstitution(constitution);
     }
     void SetIntelligence(int intelligence)
     {
-        m_attributes->SetIntelligence(intelligence);
+        m_attributes.SetIntelligence(intelligence);
     }
     void SetWisdom(int wisdom)
     {
-        m_attributes->SetWisdom(wisdom);
+        m_attributes.SetWisdom(wisdom);
     }
     void SetCharisma(int charisma)
     {
-        m_attributes->SetCharisma(charisma);
+        m_attributes.SetCharisma(charisma);
+    }
+    void SetArmorClass(int armorClass)
+    {
+        if (armorClass < 1)
+        {
+            throw InvalidStatException("Класс защиты должен быть >= 1.");
+        }
+        m_armorClass = armorClass;
     }
 
-    virtual void TakeDamage(int damage);
-    virtual void Heal(int heal);
+    virtual int TakeDamage(int damage);
+    virtual int Heal(int heal);
     int RollInitiative() const;
     int CalculateModifier(const std::string& attribute) const;
     virtual void PrintInfo() const;

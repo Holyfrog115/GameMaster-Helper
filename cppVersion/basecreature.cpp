@@ -5,27 +5,27 @@
 #include <memory>
 
 BaseCreature::BaseCreature(const std::string& name, int maxHp, int strength, int dexterity, int constitution,
-                           int intelligence, int wisdom, int charisma)
+                           int intelligence, int wisdom, int charisma, int armorClass)
     : m_name{name}
     , m_damagePolicy{[](int damage) { return damage; }}
-    , m_attributes{std::make_shared<Attributes>(strength, dexterity, constitution, intelligence, wisdom, charisma)}
+    , m_attributes{strength, dexterity, constitution, intelligence, wisdom, charisma}
 {
     if (maxHp < 1)
     {
         throw InvalidStatException("Максимальное здоровье должно быть >= 1.");
     }
-    else
+    if (armorClass < 1)
     {
-        m_maxHp = maxHp;
+        throw InvalidStatException("Класс защиты должен быть >= 1.");
     }
-    m_currentHp = m_maxHp;
+    m_maxHp      = maxHp;
+    m_currentHp  = m_maxHp;
+    m_armorClass = armorClass;
     ++s_creatureCount;
-
-    std::cout << "BaseCreature() -> Объект создан\n";
 }
 
 BaseCreature::BaseCreature()
-    : BaseCreature{"", 1, 10, 10, 10, 10, 10, 10}
+    : BaseCreature{"", 1, 10, 10, 10, 10, 10, 10, 10}
 {
 }
 
@@ -33,18 +33,19 @@ BaseCreature::BaseCreature(const BaseCreature& other)
     : m_name{other.GetName()}
     , m_currentHp{other.GetCurrentHp()}
     , m_maxHp{other.GetMaxHp()}
+    , m_armorClass{other.m_armorClass}
     , m_damagePolicy{other.m_damagePolicy ? other.m_damagePolicy : [](int damage) { return damage; }}
     , m_attributes{other.m_attributes}
     , m_isDefeated{other.m_isDefeated}
 {
     ++s_creatureCount;
-    std::cout << "BaseCreature(const BaseCreature& other) -> объект скопирован\n";
 }
 
 BaseCreature::BaseCreature(BaseCreature&& other) noexcept
     : m_name{std::move(other.m_name)}
     , m_currentHp{other.m_currentHp}
     , m_maxHp{other.m_maxHp}
+    , m_armorClass{other.m_armorClass}
     , m_damagePolicy{std::move(other.m_damagePolicy)}
     , m_attributes{std::move(other.m_attributes)}
     , m_isDefeated{other.m_isDefeated}
@@ -63,6 +64,7 @@ BaseCreature& BaseCreature::operator=(const BaseCreature& other)
     m_name         = other.m_name;
     m_currentHp    = other.m_currentHp;
     m_maxHp        = other.m_maxHp;
+    m_armorClass   = other.m_armorClass;
     m_damagePolicy = other.m_damagePolicy ? other.m_damagePolicy : [](int damage) { return damage; };
     m_attributes   = other.m_attributes;
     m_isDefeated   = other.m_isDefeated;
@@ -76,7 +78,7 @@ BaseCreature::~BaseCreature() noexcept
     std::cout << "~BaseCreature() -> Объект уничтожен\n";
 }
 
-void BaseCreature::TakeDamage(int damage)
+int BaseCreature::TakeDamage(int damage)
 {
     if (m_isDefeated)
     {
@@ -87,16 +89,9 @@ void BaseCreature::TakeDamage(int damage)
         throw InvalidStatException("Значение урона не может быть отрицательным.");
     }
 
-    int actualDamage = m_damagePolicy(damage);
-    std::cout << m_name << " получает " << actualDamage << " урона (базовый: " << damage << ")\n";
-    if (m_currentHp - actualDamage < 0)
-    {
-        m_currentHp = 0;
-    }
-    else
-    {
-        m_currentHp -= actualDamage;
-    }
+    int actualDamage = std::max(0, m_damagePolicy(damage));
+    m_currentHp      = std::max(0, m_currentHp - actualDamage);
+    return actualDamage;
 }
 
 void BaseCreature::SetDamagePolicy(std::function<int(int)> policy)
@@ -108,7 +103,7 @@ void BaseCreature::SetDamagePolicy(std::function<int(int)> policy)
     m_damagePolicy = std::move(policy);
 }
 
-void BaseCreature::Heal(int heal)
+int BaseCreature::Heal(int heal)
 {
     if (IsDefeated())
     {
@@ -118,14 +113,10 @@ void BaseCreature::Heal(int heal)
     {
         throw InvalidStatException("Значение исцеления не может быть отрицательным.");
     }
-    if (m_currentHp + heal > m_maxHp)
-    {
-        m_currentHp = m_maxHp;
-    }
-    else
-    {
-        m_currentHp += heal;
-    }
+
+    int before  = m_currentHp;
+    m_currentHp = std::min(m_maxHp, m_currentHp + heal);
+    return m_currentHp - before;
 }
 
 int BaseCreature::RollInitiative() const
@@ -135,7 +126,7 @@ int BaseCreature::RollInitiative() const
 
 int BaseCreature::CalculateModifier(const std::string& attribute) const
 {
-    return m_attributes->CalculateModifier(attribute);
+    return m_attributes.CalculateModifier(attribute);
 }
 
 void BaseCreature::PrintInfo() const
