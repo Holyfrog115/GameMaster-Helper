@@ -2,7 +2,6 @@
 #include "basecreature.hpp"
 #include "coins.hpp"
 #include "exceptions.hpp"
-#include <iostream>
 #include <string>
 
 class Party;
@@ -19,15 +18,15 @@ private:
 
 public:
     PlayerCharacter(int str, int dex, int con, int intelligence, int wis, int cha, const std::string& name, int level,
-                    int maxHp, const std::string& characterClass);
+                    int maxHp, const std::string& characterClass, int armorClass = 10);
     PlayerCharacter();
-    PlayerCharacter(const PlayerCharacter& other);
-    PlayerCharacter(PlayerCharacter&& other) noexcept = default;
-    PlayerCharacter& operator=(const PlayerCharacter& other);
-    PlayerCharacter& operator=(PlayerCharacter&& other) noexcept = default;
-    ~PlayerCharacter() noexcept override;
 
     std::unique_ptr<BaseCreature> Clone() const override;
+
+    int GetProficiencyBonus() const override
+    {
+        return 2 + (m_level - 1) / 4;
+    }
 
     int GetLevel() const
     {
@@ -49,6 +48,21 @@ public:
         return m_xp;
     }
 
+    int GetSuccessfulSavingThrows() const
+    {
+        return m_successfulSavingThrows;
+    }
+
+    int GetFailedSavingThrows() const
+    {
+        return m_failedSavingThrows;
+    }
+
+    bool IsUnconscious() const
+    {
+        return !IsDefeated() && GetCurrentHp() == 0;
+    }
+
     int GetXpToNextLevel() const
     {
         if (m_level >= 20)
@@ -64,10 +78,7 @@ public:
         {
             throw InvalidStatException("Уровень персонажа должен быть от 1 до 20.");
         }
-        else
-        {
-            m_level = level;
-        }
+        m_level = level;
     }
 
     void SetClass(const std::string& characterClass)
@@ -78,9 +89,13 @@ public:
     void LevelUp();
     void PrintInfo() const override;
     void TakeTurn() override;
+    std::string RollDeathSavingThrow();
     void LeaveParty(Party& party);
     void PrintCategory() const;
-    void TakeDamage(int damage) override;
+    int TakeDamage(int damage) override;
+    int Heal(int heal) override;
+    void Revive(int hp = 1);
+    void ForceDefeat();
     void AddCoins(Coins amount);
     void SpendCoins(Coins amount);
     bool operator==(const PlayerCharacter& other) const;

@@ -1,5 +1,4 @@
 #include "playercharacter.hpp"
-#include "attributes.hpp"
 #include "exceptions.hpp"
 #include "party.hpp"
 #include "utility.hpp"
@@ -8,8 +7,8 @@
 #include <string>
 
 PlayerCharacter::PlayerCharacter(int str, int dex, int con, int intelligence, int wis, int cha, const std::string& name,
-                                 int level, int maxHp, const std::string& characterClass)
-    : BaseCreature{name, maxHp, str, dex, con, intelligence, wis, cha}
+                                 int level, int maxHp, const std::string& characterClass, int armorClass)
+    : BaseCreature{name, maxHp, str, dex, con, intelligence, wis, cha, armorClass}
     , m_xp{0}
     , m_class{characterClass}
 {
@@ -17,56 +16,12 @@ PlayerCharacter::PlayerCharacter(int str, int dex, int con, int intelligence, in
     {
         throw InvalidStatException("Уровень персонажа должен быть от 1 до 20.");
     }
-    else
-    {
-        m_level = level;
-    }
-
-    std::cout << "PlayerCharacter() -> Объект создан (" << GetName() << ")\n";
+    m_level = level;
 }
 
 PlayerCharacter::PlayerCharacter()
-    : PlayerCharacter(10, 10, 10, 10, 10, 10, "", 1, 1, "")
+    : PlayerCharacter(10, 10, 10, 10, 10, 10, "", 1, 1, "", 10)
 {
-}
-
-PlayerCharacter::PlayerCharacter(const PlayerCharacter& other)
-    : BaseCreature(other)
-{
-    m_attributes             = std::make_shared<Attributes>(*other.m_attributes);
-    m_class                  = other.m_class;
-    m_successfulSavingThrows = other.m_successfulSavingThrows;
-    m_failedSavingThrows     = other.m_failedSavingThrows;
-    m_xp                     = other.m_xp;
-    m_isDefeated             = other.m_isDefeated;
-    m_level                  = other.m_level;
-    m_wallet                 = other.m_wallet;
-    std::cout << "PlayerCharacter(const PlayerCharacter& other) -> объект скопирован\n";
-}
-
-PlayerCharacter& PlayerCharacter::operator=(const PlayerCharacter& other)
-{
-    if (this == &other)
-    {
-        return *this;
-    }
-
-    BaseCreature::operator=(other);
-    m_attributes             = std::make_shared<Attributes>(*other.m_attributes);
-    m_class                  = other.m_class;
-    m_successfulSavingThrows = other.m_successfulSavingThrows;
-    m_failedSavingThrows     = other.m_failedSavingThrows;
-    m_xp                     = other.m_xp;
-    m_isDefeated             = other.m_isDefeated;
-    m_level                  = other.m_level;
-    m_wallet                 = other.m_wallet;
-
-    return *this;
-}
-
-PlayerCharacter::~PlayerCharacter() noexcept
-{
-    std::cout << "~PlayerCharacter() -> Объект уничтожен (" << GetName() << ")\n";
 }
 
 std::unique_ptr<BaseCreature> PlayerCharacter::Clone() const
@@ -76,15 +31,11 @@ std::unique_ptr<BaseCreature> PlayerCharacter::Clone() const
 
 void PlayerCharacter::LevelUp()
 {
-    if (m_level < 20)
-    {
-        ++m_level;
-        std::cout << "Уровень повышен. Текущий уровень: " << m_level << "\n";
-    }
-    else
+    if (m_level >= 20)
     {
         throw GameRuleException("Достигнут максимальный уровень персонажа (20).");
     }
+    ++m_level;
 }
 
 void PlayerCharacter::LeaveParty(Party& party)
@@ -97,8 +48,42 @@ void PlayerCharacter::PrintInfo() const
     BaseCreature::PrintInfo();
     std::cout << " - Класс: " << m_class << "\n";
     std::cout << " - Уровень: " << m_level << "\n";
+    std::cout << " - Бонус мастерства: +" << GetProficiencyBonus() << "\n";
     std::cout << " - Характеристики:\n";
-    m_attributes->PrintAttributes();
+    m_attributes.PrintAttributes();
+}
+
+std::string PlayerCharacter::RollDeathSavingThrow()
+{
+    if (IsDefeated())
+    {
+        throw DeadCreatureException(GetName());
+    }
+    if (GetCurrentHp() > 0)
+    {
+        throw GameRuleException("Спасбросок от смерти не требуется: у персонажа \"" + GetName() + "\" > 0 HP.");
+    }
+
+    int roll = RollD20();
+    if (roll >= 10)
+    {
+        ++m_successfulSavingThrows;
+        if (m_successfulSavingThrows >= 3)
+        {
+            return GetName() + ": спасбросок " + std::to_string(roll) + " (успех 3/3) — персонаж стабилизировался.";
+        }
+        return GetName() + ": спасбросок " + std::to_string(roll) + " (успех " +
+               std::to_string(m_successfulSavingThrows) + "/3).";
+    }
+
+    ++m_failedSavingThrows;
+    if (m_failedSavingThrows >= 3)
+    {
+        m_isDefeated = true;
+        return GetName() + ": спасбросок " + std::to_string(roll) + " (провал 3/3) — персонаж погиб.";
+    }
+    return GetName() + ": спасбросок " + std::to_string(roll) + " (провал " + std::to_string(m_failedSavingThrows) +
+           "/3).";
 }
 
 void PlayerCharacter::TakeTurn()
@@ -109,43 +94,12 @@ void PlayerCharacter::TakeTurn()
     }
     if (GetCurrentHp() == 0)
     {
-        if (m_successfulSavingThrows < 3 && m_failedSavingThrows < 3)
-        {
-            if (RollD20() >= 10)
-            {
-                m_successfulSavingThrows++;
-                std::cout << "Успешный спасбросок. (" << m_successfulSavingThrows << " из 3)\n";
-            }
-            else
-            {
-                m_failedSavingThrows++;
-                std::cout << "Провальный спасбросок. (" << m_failedSavingThrows << " из 3)\n";
-            }
-        }
+        RollDeathSavingThrow();
+        return;
+    }
 
-        if (m_successfulSavingThrows == 3)
-        {
-            std::cout << GetName() << " стабилизировался и восстанавливает 1 HP\n";
-            m_successfulSavingThrows = 0;
-            m_failedSavingThrows     = 0;
-            SetCurrentHp(1);
-            return;
-        }
-        else if (m_failedSavingThrows == 3)
-        {
-            m_isDefeated = true;
-            std::cout << GetName() << " погиб.\n";
-            // Удаляется из трекера
-            return;
-        }
-    }
-    else
-    {
-        m_successfulSavingThrows = 0;
-        m_failedSavingThrows     = 0;
-        // Совершает ход
-        std::cout << "Персонаж игрока " << GetName() << " совершает атаку.\n";
-    }
+    m_successfulSavingThrows = 0;
+    m_failedSavingThrows     = 0;
 }
 
 void PlayerCharacter::PrintCategory() const
@@ -153,51 +107,85 @@ void PlayerCharacter::PrintCategory() const
     std::cout << "Категория: Персонаж игрока (" << m_class << ")\n";
 }
 
-void PlayerCharacter::TakeDamage(int damage)
+int PlayerCharacter::TakeDamage(int damage)
 {
     if (IsDefeated())
     {
         throw DeadCreatureException(GetName());
     }
+    if (damage < 0)
+    {
+        throw InvalidStatException("Значение урона не может быть отрицательным.");
+    }
+
     if (GetCurrentHp() == 0)
     {
-        if (damage < 0)
+        if (damage > 0)
         {
-            throw InvalidStatException("Значение урона не может быть отрицательным.");
+            ++m_failedSavingThrows;
+            if (m_failedSavingThrows >= 3)
+            {
+                m_isDefeated = true;
+            }
         }
-        ++m_failedSavingThrows;
-        std::cout << GetName() << " получает урон и увеличивает количество провальных спасбросков ("
-                  << m_failedSavingThrows << "/3)\n";
-        if (m_failedSavingThrows == 3)
-        {
-            m_isDefeated = true;
-            std::cout << GetName() << " погиб.\n";
-        }
+        return 0;
     }
-    else
+
+    return BaseCreature::TakeDamage(damage);
+}
+
+int PlayerCharacter::Heal(int heal)
+{
+    int restored = BaseCreature::Heal(heal);
+    if (GetCurrentHp() > 0)
     {
-        BaseCreature::TakeDamage(damage);
+        m_successfulSavingThrows = 0;
+        m_failedSavingThrows     = 0;
     }
+    return restored;
+}
+
+void PlayerCharacter::Revive(int hp)
+{
+    if (hp < 1)
+    {
+        throw InvalidStatException("Количество здоровья при воскрешении должно быть >= 1.");
+    }
+    m_isDefeated             = false;
+    m_successfulSavingThrows = 0;
+    m_failedSavingThrows     = 0;
+    SetCurrentHp(hp);
+}
+
+void PlayerCharacter::ForceDefeat()
+{
+    SetCurrentHp(0);
+    m_isDefeated = true;
 }
 
 bool PlayerCharacter::operator==(const PlayerCharacter& other) const
 {
-    bool sameAttributes = (m_attributes == other.m_attributes) ||
-                          (m_attributes && other.m_attributes && *m_attributes == *other.m_attributes);
-    if (GetName() == other.GetName() && GetCurrentHp() == other.GetCurrentHp() && GetMaxHp() == other.GetMaxHp() &&
-        sameAttributes && m_level == other.GetLevel() && IsDefeated() == other.IsDefeated() &&
-        m_class == other.GetClass() && m_wallet == other.m_wallet)
-    {
-        return true;
-    }
-
-    return false;
+    return GetName() == other.GetName() && GetCurrentHp() == other.GetCurrentHp() && GetMaxHp() == other.GetMaxHp() &&
+           GetArmorClass() == other.GetArmorClass() && m_attributes == other.m_attributes &&
+           m_level == other.GetLevel() && IsDefeated() == other.IsDefeated() && m_class == other.GetClass() &&
+           m_wallet == other.m_wallet;
 }
 
 std::string PlayerCharacter::Describe() const
 {
+    std::string status;
+    if (IsDefeated())
+    {
+        status = ", Мертв";
+    }
+    else if (GetCurrentHp() == 0)
+    {
+        status = ", Без сознания";
+    }
+
     return "Персонаж игрока: " + GetName() + " (" + m_class + ", ур. " + std::to_string(m_level) +
-           ", HP: " + std::to_string(GetCurrentHp()) + "/" + std::to_string(GetMaxHp()) + ")";
+           ", КЗ: " + std::to_string(GetArmorClass()) + ", HP: " + std::to_string(GetCurrentHp()) + "/" +
+           std::to_string(GetMaxHp()) + status + ")";
 }
 
 void PlayerCharacter::AddCoins(Coins amount)
