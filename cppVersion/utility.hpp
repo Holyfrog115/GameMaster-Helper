@@ -6,11 +6,12 @@
 
 std::string LowerString(const std::string& str);
 int RollD20();
+int RollDice(int count, int sides, int modifier = 0);
+int RollDiceFormula(const std::string& formula);
+double CalculateAverage(std::span<const int> values);
 
 template <typename T>
 concept Numeric = std::integral<T> || std::floating_point<T>;
-double CalculateAverage(std::span<const int> values);
-
 template <Numeric T> double CalculatePercent(T part, T whole)
 {
     if (whole == 0)
