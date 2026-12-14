@@ -1,44 +1,30 @@
 #include "enemycreature.hpp"
-#include "attributes.hpp"
 #include "exceptions.hpp"
 #include <iostream>
 #include <sstream>
 #include <string>
 
 EnemyCreature::EnemyCreature(int str, int dex, int con, int intelligence, int wis, int cha, const std::string& name,
-                             int maxHp, double challengeRating, int xpReward, const std::string& type)
-    : BaseCreature{name, maxHp, str, dex, con, intelligence, wis, cha}
+                             int maxHp, double challengeRating, int xpReward, const std::string& type, int armorClass)
+    : BaseCreature{name, maxHp, str, dex, con, intelligence, wis, cha, armorClass}
     , m_type{type}
 {
     if (challengeRating < 0)
     {
         throw InvalidStatException("Уровень опасности существа не может быть < 0.");
     }
-    else
-    {
-        m_challengeRating = challengeRating;
-    }
-
     if (xpReward < 0)
     {
         throw InvalidStatException("Количество опыта за победу над существом не может быть < 0.");
     }
-    else
-    {
-        m_xpReward = xpReward;
-    }
 
-    std::cout << "EnemyCreature() -> Объект создан\n";
+    m_challengeRating = challengeRating;
+    m_xpReward        = xpReward;
 }
 
 EnemyCreature::EnemyCreature()
-    : EnemyCreature(10, 10, 10, 10, 10, 10, "", 1, 0, 0, "")
+    : EnemyCreature(10, 10, 10, 10, 10, 10, "", 1, 0, 0, "", 10)
 {
-}
-
-EnemyCreature::~EnemyCreature() noexcept
-{
-    std::cout << "~EnemyCreature() -> Объект уничтожен.\n";
 }
 
 std::unique_ptr<BaseCreature> EnemyCreature::Clone() const
@@ -54,28 +40,21 @@ void EnemyCreature::PrintInfo() const
         name = name.substr(0, 64) + "...";
     }
     std::cout << " - Существо: " << name << "\n";
+    std::cout << " - Класс защиты (КЗ): " << GetArmorClass() << "\n";
     std::cout << " - Максимальное здоровье: " << GetMaxHp() << "\n";
     std::cout << " - Текущее здоровье: " << GetCurrentHp() << "\n";
     std::cout << " - Тип существа: " << m_type << "\n";
     std::cout << " - Уровень опасности: " << m_challengeRating << "\n";
     std::cout << " - Награда за победу: " << m_xpReward << " опыта\n";
     std::cout << " - Характеристики:\n";
-    m_attributes->PrintAttributes();
+    m_attributes.PrintAttributes();
 }
 
 void EnemyCreature::TakeTurn()
 {
     if (GetCurrentHp() == 0)
     {
-        std::cout << GetName() << " погиб.\n";
         m_isDefeated = true;
-        // Награда за победу над врагом добавляется в результаты битвы в трекере ходов
-        // После чего существо удаляется из трекера
-    }
-    else
-    {
-        // Совершает ход
-        std::cout << GetName() << " совершает атаку.\n";
     }
 }
 
@@ -87,37 +66,32 @@ std::string EnemyCreature::GetLootDescription() const
 
 bool EnemyCreature::operator==(const EnemyCreature& other) const
 {
-    bool sameAttributes = (m_attributes == other.m_attributes) ||
-                          (m_attributes && other.m_attributes && *m_attributes == *other.m_attributes);
-    if (GetName() == other.GetName() && GetCurrentHp() == other.GetCurrentHp() && GetMaxHp() == other.GetMaxHp() &&
-        sameAttributes && m_challengeRating == other.GetChallengeRating() && m_xpReward == other.GetXpReward() &&
-        m_type == other.GetType())
-    {
-        return true;
-    }
-
-    return false;
+    return GetName() == other.GetName() && GetCurrentHp() == other.GetCurrentHp() && GetMaxHp() == other.GetMaxHp() &&
+           GetArmorClass() == other.GetArmorClass() && m_attributes == other.m_attributes &&
+           m_challengeRating == other.GetChallengeRating() && m_xpReward == other.GetXpReward() &&
+           m_type == other.GetType();
 }
 
 std::string EnemyCreature::Describe() const
 {
     std::ostringstream oss;
-    oss << "Вражеское существо: " << GetName() << " (" << m_type << ", ур.опасности: " << m_challengeRating
-        << ", опыт за победу над врагом: " << m_xpReward << ", HP: " << GetCurrentHp() << "/" << GetMaxHp() << ")";
+    oss << "Вражеское существо: " << GetName() << " (" << m_type << ", CR: " << m_challengeRating
+        << ", КЗ: " << GetArmorClass() << ", XP: " << m_xpReward << ", HP: " << GetCurrentHp() << "/" << GetMaxHp()
+        << (IsDefeated() ? ", Мертв" : "") << ")";
 
     return oss.str();
 }
 
-void EnemyCreature::TakeDamage(int damage)
+int EnemyCreature::TakeDamage(int damage)
 {
     if (IsDefeated())
     {
         throw DeadCreatureException(GetName());
     }
-    BaseCreature::TakeDamage(damage);
+    int actual = BaseCreature::TakeDamage(damage);
     if (GetCurrentHp() == 0)
     {
-        std::cout << GetName() << " погиб.\n";
         m_isDefeated = true;
     }
+    return actual;
 }

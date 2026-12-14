@@ -14,19 +14,18 @@ private:
 
 public:
     EnemyCreature(int str, int dex, int con, int intelligence, int wis, int cha, const std::string& name, int maxHp,
-                  double challengeRating, int xpReward, const std::string& type);
+                  double challengeRating, int xpReward, const std::string& type, int armorClass);
     EnemyCreature();
-    EnemyCreature(const EnemyCreature& other)                = default;
-    EnemyCreature(EnemyCreature&& other) noexcept            = default;
-    EnemyCreature& operator=(const EnemyCreature& other)     = default;
-    EnemyCreature& operator=(EnemyCreature&& other) noexcept = default;
-    ~EnemyCreature() noexcept override;
-
     std::unique_ptr<BaseCreature> Clone() const override;
 
     double GetChallengeRating() const
     {
         return m_challengeRating;
+    }
+
+    int GetProficiencyBonus() const override
+    {
+        return m_challengeRating < 5.0 ? 2 : 2 + static_cast<int>(m_challengeRating - 1.0) / 4;
     }
 
     std::string GetType() const
@@ -71,7 +70,7 @@ public:
 
     void PrintInfo() const override;
     void TakeTurn() override;
-    void TakeDamage(int damage) override;
+    int TakeDamage(int damage) override;
 
     bool operator==(const EnemyCreature& other) const;
     std::string Describe() const override;
