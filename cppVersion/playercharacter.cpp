@@ -10,6 +10,7 @@
 PlayerCharacter::PlayerCharacter(int str, int dex, int con, int intelligence, int wis, int cha, const std::string& name,
                                  int level, int maxHp, const std::string& characterClass)
     : BaseCreature{name, maxHp, str, dex, con, intelligence, wis, cha}
+    , m_xp{0}
     , m_class{characterClass}
 {
     if (level < 1 || level > 20)
@@ -36,8 +37,10 @@ PlayerCharacter::PlayerCharacter(const PlayerCharacter& other)
     m_class                  = other.m_class;
     m_successfulSavingThrows = other.m_successfulSavingThrows;
     m_failedSavingThrows     = other.m_failedSavingThrows;
+    m_xp                     = other.m_xp;
     m_isDefeated             = other.m_isDefeated;
     m_level                  = other.m_level;
+    m_wallet                 = other.m_wallet;
     std::cout << "PlayerCharacter(const PlayerCharacter& other) -> объект скопирован\n";
 }
 
@@ -53,8 +56,10 @@ PlayerCharacter& PlayerCharacter::operator=(const PlayerCharacter& other)
     m_class                  = other.m_class;
     m_successfulSavingThrows = other.m_successfulSavingThrows;
     m_failedSavingThrows     = other.m_failedSavingThrows;
+    m_xp                     = other.m_xp;
     m_isDefeated             = other.m_isDefeated;
     m_level                  = other.m_level;
+    m_wallet                 = other.m_wallet;
 
     return *this;
 }
@@ -186,7 +191,7 @@ bool PlayerCharacter::operator==(const PlayerCharacter& other) const
                           (m_attributes && other.m_attributes && *m_attributes == *other.m_attributes);
     if (GetName() == other.GetName() && GetCurrentHp() == other.GetCurrentHp() && GetMaxHp() == other.GetMaxHp() &&
         sameAttributes && m_level == other.GetLevel() && IsDefeated() == other.IsDefeated() &&
-        m_class == other.GetClass())
+        m_class == other.GetClass() && m_wallet == other.m_wallet)
     {
         return true;
     }
@@ -198,4 +203,41 @@ std::string PlayerCharacter::Describe() const
 {
     return "Персонаж игрока: " + GetName() + " (" + m_class + ", ур. " + std::to_string(m_level) +
            ", HP: " + std::to_string(GetCurrentHp()) + "/" + std::to_string(GetMaxHp()) + ")";
+}
+
+void PlayerCharacter::AddCoins(Coins amount)
+{
+    if (amount < Coins{})
+    {
+        throw InvalidStatException("Сумма пополнения не может быть отрицательной.");
+    }
+    m_wallet += amount;
+}
+
+void PlayerCharacter::SpendCoins(Coins amount)
+{
+    if (amount < Coins{})
+    {
+        throw InvalidStatException("Сумма списания не может быть отрицательной.");
+    }
+    if (m_wallet < amount)
+    {
+        throw GameRuleException("Недостаточно монет в кошельке персонажа \"" + GetName() + "\".");
+    }
+    m_wallet -= amount;
+}
+
+void PlayerCharacter::AddXp(int amount)
+{
+    if (amount < 0)
+    {
+        throw InvalidStatException("Количество опыта не может быть отрицательным.");
+    }
+
+    m_xp += amount;
+    while (m_level < 20 && m_xp >= m_level * 300)
+    {
+        m_xp -= m_level * 300;
+        LevelUp();
+    }
 }

@@ -1,15 +1,21 @@
 #pragma once
+#include <array>
 #include <string>
 
 class Attributes
 {
 private:
-    int m_strength;
-    int m_dexterity;
-    int m_constitution;
-    int m_intelligence;
-    int m_wisdom;
-    int m_charisma;
+    enum StatIndex : std::size_t
+    {
+        STR = 0,
+        DEX = 1,
+        CON = 2,
+        INT = 3,
+        WIS = 4,
+        CHA = 5
+    };
+
+    std::array<int, 6> m_scores{};
 
 public:
     Attributes(int strength, int dexterity, int constitution, int intelligence, int wisdom, int charisma);
@@ -21,6 +27,7 @@ public:
     int GetIntelligence() const;
     int GetWisdom() const;
     int GetCharisma() const;
+    const std::array<int, 6>& GetScores() const;
 
     void SetStrength(int strength);
     void SetDexterity(int dexterity);
@@ -31,7 +38,7 @@ public:
 
     int CalculateModifier(std::string attribute) const;
     int CalculateCarryingCapacity() const;
-    int ValidAttribute(int attribute) const;
+    static int ValidAttribute(int attribute);
     void PrintAttributes() const;
 
     bool operator==(const Attributes& other) const = default;
