@@ -1,9 +1,15 @@
 #pragma once
+#include "ability.hpp"
 #include "attributes.hpp"
+#include "condition.hpp"
+#include "damagetype.hpp"
 #include "exceptions.hpp"
 #include "idamagepolicy.hpp"
+#include <map>
 #include <memory>
+#include <ostream>
 #include <string>
+#include <vector>
 
 class BaseCreature
 {
@@ -13,7 +19,10 @@ private:
     int m_maxHp;
     int m_armorClass;
     inline static int s_creatureCount = 0;
-    std::shared_ptr<IDamagePolicy> m_damagePolicy;
+    std::shared_ptr<IDamagePolicy> m_defaultDamagePolicy;
+    std::map<DamageType, std::shared_ptr<IDamagePolicy>> m_damagePolicies;
+    std::vector<Condition> m_conditions;
+    std::vector<std::shared_ptr<Ability>> m_abilities;
 
 protected:
     Attributes m_attributes;
@@ -25,7 +34,7 @@ protected:
 
 public:
     BaseCreature(const std::string& name, int maxHp, int strength, int dexterity, int constitution, int intelligence,
-                 int wisdom, int charisma, int armorClass);
+                 int wisdom, int charisma, int armorClass = 10);
     BaseCreature();
     virtual ~BaseCreature() noexcept;
 
@@ -88,7 +97,7 @@ public:
 
     void SetName(std::string name)
     {
-        m_name = name;
+        m_name = std::move(name);
     }
     void SetCurrentHp(int hp)
     {
@@ -111,10 +120,7 @@ public:
         {
             throw InvalidStatException("Максимальное здоровье должно быть >= 1.");
         }
-        else
-        {
-            m_maxHp = hp;
-        }
+        m_maxHp = hp;
         if (m_currentHp > m_maxHp)
         {
             m_currentHp = m_maxHp;
@@ -153,15 +159,34 @@ public:
         m_armorClass = armorClass;
     }
 
-    virtual int TakeDamage(int damage);
+    virtual int TakeDamage(int damage, DamageType type = DamageType::Bludgeoning);
     virtual int Heal(int heal);
     int RollInitiative() const;
     int CalculateModifier(const std::string& attribute) const;
     virtual void PrintInfo() const;
     virtual void TakeTurn() = 0;
     void PrintCategory() const;
+
     void SetDamagePolicy(std::shared_ptr<IDamagePolicy> policy);
-    std::string GetDamagePolicyName() const;
+    void SetDamagePolicy(DamageType type, std::shared_ptr<IDamagePolicy> policy);
+    std::string GetDamagePolicyName(DamageType type = DamageType::Bludgeoning) const;
+
+    bool ApplyCondition(const Condition& condition);
+    void RemoveExpiredConditions();
+    void ClearConditions();
+    bool CanAct() const;
+    const std::vector<Condition>& GetConditions() const
+    {
+        return m_conditions;
+    }
+
+    void AddAbility(std::shared_ptr<Ability> ability);
+    const std::vector<std::shared_ptr<Ability>>& GetAbilities() const
+    {
+        return m_abilities;
+    }
+    ActionResult UseAbility(std::size_t index, BaseCreature& target);
+
     virtual std::string Describe() const = 0;
 };
 

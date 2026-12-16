@@ -92,7 +92,7 @@ public:
     std::string RollDeathSavingThrow();
     void LeaveParty(Party& party);
     void PrintCategory() const;
-    int TakeDamage(int damage) override;
+    int TakeDamage(int damage, DamageType type = DamageType::Bludgeoning) override;
     int Heal(int heal) override;
     void Revive(int hp = 1);
     void ForceDefeat();

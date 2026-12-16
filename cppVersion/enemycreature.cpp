@@ -76,13 +76,13 @@ std::string EnemyCreature::Describe() const
     return oss.str();
 }
 
-int EnemyCreature::TakeDamage(int damage)
+int EnemyCreature::TakeDamage(int damage, DamageType type)
 {
     if (IsDefeated())
     {
         throw DeadCreatureException(GetName());
     }
-    int actual = BaseCreature::TakeDamage(damage);
+    int actual = BaseCreature::TakeDamage(damage, type);
     if (GetCurrentHp() == 0)
     {
         m_isDefeated = true;

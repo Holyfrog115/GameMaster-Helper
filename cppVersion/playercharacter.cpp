@@ -107,7 +107,7 @@ void PlayerCharacter::PrintCategory() const
     std::cout << "Категория: Персонаж игрока (" << m_class << ")\n";
 }
 
-int PlayerCharacter::TakeDamage(int damage)
+int PlayerCharacter::TakeDamage(int damage, DamageType type)
 {
     if (IsDefeated())
     {
@@ -131,7 +131,7 @@ int PlayerCharacter::TakeDamage(int damage)
         return 0;
     }
 
-    return BaseCreature::TakeDamage(damage);
+    return BaseCreature::TakeDamage(damage, type);
 }
 
 int PlayerCharacter::Heal(int heal)
@@ -154,6 +154,7 @@ void PlayerCharacter::Revive(int hp)
     m_isDefeated             = false;
     m_successfulSavingThrows = 0;
     m_failedSavingThrows     = 0;
+    ClearConditions();
     SetCurrentHp(hp);
 }
 

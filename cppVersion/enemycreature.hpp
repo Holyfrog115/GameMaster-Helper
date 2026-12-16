@@ -62,7 +62,7 @@ public:
 
     void PrintInfo() const override;
     void TakeTurn() override;
-    int TakeDamage(int damage) override;
+    int TakeDamage(int damage, DamageType type = DamageType::Bludgeoning) override;
 
     bool operator==(const EnemyCreature& other) const;
     std::string Describe() const override;
