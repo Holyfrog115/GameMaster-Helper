@@ -4,10 +4,16 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <sstream>
 #include <string>
+#include <vector>
 
 void Bestiary::Register(const std::string& key, std::unique_ptr<BaseCreature> prototype)
 {
+    if (key.empty())
+    {
+        throw InvalidStatException("Ключ шаблона существа не может быть пустым.");
+    }
     if (prototype == nullptr)
     {
         throw InvalidStatException("Шаблон существа не может быть пустым.");
@@ -23,6 +29,23 @@ bool Bestiary::Contains(const std::string& key) const
 std::size_t Bestiary::Size() const
 {
     return m_templates.size();
+}
+
+std::vector<std::string> Bestiary::GetKeys() const
+{
+    std::vector<std::string> keys;
+    keys.reserve(m_templates.size());
+    for (const auto& [key, _] : m_templates)
+    {
+        keys.push_back(key);
+    }
+    return keys;
+}
+
+const BaseCreature* Bestiary::FindTemplate(const std::string& key) const
+{
+    auto it = m_templates.find(key);
+    return (it != m_templates.end()) ? it->second.get() : nullptr;
 }
 
 std::unique_ptr<BaseCreature> Bestiary::Spawn(const std::string& key) const
@@ -47,11 +70,18 @@ void Bestiary::Remove(const std::string& key)
     m_templates.erase(key);
 }
 
-void Bestiary::PrintCatalog() const
+std::string Bestiary::FormatCatalog() const
 {
-    std::cout << "Бестиарий (всего " << m_templates.size() << "):\n";
+    std::ostringstream oss;
+    oss << "Бестиарий (всего " << m_templates.size() << "):\n";
     for (const auto& [key, prototype] : m_templates)
     {
-        std::cout << "  [" << key << "] -> " << *prototype << '\n';
+        oss << "  [" << key << "] -> " << *prototype << '\n';
     }
+    return oss.str();
+}
+
+void Bestiary::PrintCatalog() const
+{
+    std::cout << FormatCatalog();
 }
