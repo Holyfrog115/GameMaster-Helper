@@ -20,7 +20,7 @@
 GameSession::GameSession()
     : m_party{"Отряд искателей приключений"}
     , m_tracker{"Боевое столкновение", 30}
-    , m_encounterGenerator{500}
+    , m_encounterGenerator{1000}
 {
     InitializeDefaultBestiary();
 }
