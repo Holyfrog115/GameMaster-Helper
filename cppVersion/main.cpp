@@ -1,4 +1,5 @@
-#include <iostream>
+#include "cli.hpp"
+#include "gamesession.hpp"
 #if defined(_WIN32) || defined(_WIN64)
 #include <Windows.h>
 #endif
@@ -9,6 +10,10 @@ int main()
     SetConsoleCP(65001);
     SetConsoleOutputCP(65001);
 #endif
-    std::cout << "Test\n";
+
+    GameSession session;
+    CLI cli{session};
+    cli.Run();
+
     return 0;
 }
