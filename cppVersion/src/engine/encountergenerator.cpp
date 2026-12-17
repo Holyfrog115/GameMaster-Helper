@@ -71,13 +71,13 @@ double EncounterGenerator::GetDifficultyMultiplier(CombatDifficulty difficulty)
     switch (difficulty)
     {
     case CombatDifficulty::Easy:
-        return 0.45;
+        return 0.7;
     case CombatDifficulty::Medium:
-        return 0.70;
+        return 1.10;
     case CombatDifficulty::Hard:
-        return 1.00;
+        return 1.20;
     case CombatDifficulty::Deadly:
-        return 1.35;
+        return 1.50;
     }
     return 1.0;
 }
@@ -97,7 +97,7 @@ double EncounterGenerator::GetTargetWinChance(CombatDifficulty difficulty)
     case CombatDifficulty::Easy:
         return 85.0;
     case CombatDifficulty::Medium:
-        return 65.0;
+        return 60.0;
     case CombatDifficulty::Hard:
         return 42.0;
     case CombatDifficulty::Deadly:
