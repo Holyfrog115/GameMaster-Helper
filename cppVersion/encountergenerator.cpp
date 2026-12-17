@@ -1,12 +1,14 @@
 #include "encountergenerator.hpp"
 #include "ability.hpp"
 #include "exceptions.hpp"
+#include "playercharacter.hpp"
 #include "turntracker.hpp"
 #include "utility.hpp"
 #include <algorithm>
 #include <cmath>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -69,13 +71,13 @@ double EncounterGenerator::GetDifficultyMultiplier(CombatDifficulty difficulty)
     switch (difficulty)
     {
     case CombatDifficulty::Easy:
-        return 0.65;
+        return 0.45;
     case CombatDifficulty::Medium:
-        return 1.0;
+        return 0.70;
     case CombatDifficulty::Hard:
-        return 1.45;
+        return 1.00;
     case CombatDifficulty::Deadly:
-        return 1.95;
+        return 1.35;
     }
     return 1.0;
 }
@@ -86,6 +88,22 @@ double EncounterGenerator::EvaluateEnemyPower(const EnemyCreature& enemy)
     double hpPart = enemy.GetMaxHp() * 0.45;
     double acPart = (enemy.GetArmorClass() - 10) * 2.0;
     return std::max(4.0, crPart + hpPart + acPart);
+}
+
+double EncounterGenerator::GetTargetWinChance(CombatDifficulty difficulty)
+{
+    switch (difficulty)
+    {
+    case CombatDifficulty::Easy:
+        return 85.0;
+    case CombatDifficulty::Medium:
+        return 65.0;
+    case CombatDifficulty::Hard:
+        return 42.0;
+    case CombatDifficulty::Deadly:
+        return 20.0;
+    }
+    return 65.0;
 }
 
 std::vector<std::shared_ptr<EnemyCreature>>
@@ -123,7 +141,7 @@ EncounterGenerator::GenerateEncounter(const Party& party, const Bestiary& bestia
     }
 
     auto aliveMembers  = party.GetAliveMembers();
-    double partyCount  = aliveMembers.size();
+    double partyCount  = static_cast<double>(aliveMembers.size());
     double totalBudget = party.CalculateAveragePower() * partyCount * GetDifficultyMultiplier(difficulty);
     double minUnitCost = totalBudget * 0.12;
 
@@ -142,81 +160,112 @@ EncounterGenerator::GenerateEncounter(const Party& party, const Bestiary& bestia
                                 CombatDifficultyToString(difficulty) + "\". Попробуйте изменить сложность.");
     }
 
-    std::vector<std::string> chosenKeys;
-    double remainingBudget           = totalBudget;
-    constexpr std::size_t maxEnemies = 8;
+    double targetWin = GetTargetWinChance(difficulty);
+    std::vector<std::shared_ptr<EnemyCreature>> bestGroup;
+    double bestDistance = 1000.0;
 
-    while (chosenKeys.size() < maxEnemies)
+    constexpr int maxAttempts        = 12;
+    constexpr std::size_t maxEnemies = 5;
+    int probeRuns                    = std::min(m_simulations, 80);
+
+    for (int attempt = 0; attempt < maxAttempts; ++attempt)
     {
-        std::vector<Candidate> affordable;
-        for (const auto& cand : suitable)
+        std::vector<std::string> chosenKeys;
+        double remainingBudget = totalBudget;
+
+        while (chosenKeys.size() < maxEnemies)
         {
-            if (cand.power <= remainingBudget * 1.05)
+            std::vector<Candidate> affordable;
+            for (const auto& cand : suitable)
             {
-                affordable.push_back(cand);
+                if (cand.power <= remainingBudget * 1.05)
+                {
+                    affordable.push_back(cand);
+                }
+            }
+
+            if (affordable.empty())
+            {
+                break;
+            }
+
+            int idx               = RollDice(1, static_cast<int>(affordable.size())) - 1;
+            const Candidate& pick = affordable[static_cast<std::size_t>(idx)];
+            chosenKeys.push_back(pick.key);
+            remainingBudget -= pick.power;
+
+            if (remainingBudget < totalBudget * 0.2)
+            {
+                break;
             }
         }
 
-        if (affordable.empty())
+        if (chosenKeys.empty())
+        {
+            auto cheapestIt = std::ranges::min_element(suitable, [](const Candidate& a, const Candidate& b)
+                                                       { return a.power < b.power; });
+            chosenKeys.push_back(cheapestIt->key);
+        }
+
+        std::map<std::string, int> totalPerKey;
+        for (const std::string& key : chosenKeys)
+        {
+            ++totalPerKey[key];
+        }
+
+        std::map<std::string, int> currentIndexPerKey;
+        std::vector<std::shared_ptr<EnemyCreature>> candidateGroup;
+        candidateGroup.reserve(chosenKeys.size());
+
+        for (const std::string& key : chosenKeys)
+        {
+            std::unique_ptr<BaseCreature> spawned = bestiary.Spawn(key);
+            auto* rawEnemy                        = dynamic_cast<EnemyCreature*>(spawned.get());
+            if (rawEnemy == nullptr)
+            {
+                continue;
+            }
+            spawned.release();
+            std::shared_ptr<EnemyCreature> enemyPtr(rawEnemy);
+
+            if (totalPerKey[key] > 1)
+            {
+                int num = ++currentIndexPerKey[key];
+                enemyPtr->SetName(enemyPtr->GetName() + " #" + std::to_string(num));
+            }
+
+            candidateGroup.push_back(std::move(enemyPtr));
+        }
+
+        double winChance = SimulateCombatRuns(party, candidateGroup, probeRuns);
+        double distance  = std::abs(winChance - targetWin);
+
+        if (distance < bestDistance)
+        {
+            bestDistance = distance;
+            bestGroup    = std::move(candidateGroup);
+        }
+
+        if (distance <= 7.0)
         {
             break;
         }
-
-        int idx               = RollDice(1, affordable.size()) - 1;
-        const Candidate& pick = affordable[idx];
-        chosenKeys.push_back(pick.key);
-        remainingBudget -= pick.power;
-
-        if (remainingBudget < totalBudget * 0.2)
-        {
-            break;
-        }
     }
 
-    if (chosenKeys.empty())
-    {
-        auto cheapestIt = std::ranges::min_element(suitable, [](const Candidate& a, const Candidate& b)
-                                                   { return a.power < b.power; });
-        chosenKeys.push_back(cheapestIt->key);
-    }
-
-    std::map<std::string, int> totalPerKey;
-    for (const std::string& key : chosenKeys)
-    {
-        ++totalPerKey[key];
-    }
-
-    std::map<std::string, int> currentIndexPerKey;
-    std::vector<std::shared_ptr<EnemyCreature>> result;
-    result.reserve(chosenKeys.size());
-
-    for (const std::string& key : chosenKeys)
-    {
-        std::unique_ptr<BaseCreature> spawned = bestiary.Spawn(key);
-        auto* rawEnemy                        = dynamic_cast<EnemyCreature*>(spawned.get());
-        if (rawEnemy == nullptr)
-        {
-            continue;
-        }
-        spawned.release();
-        std::shared_ptr<EnemyCreature> enemyPtr(rawEnemy);
-
-        if (totalPerKey[key] > 1)
-        {
-            int num = ++currentIndexPerKey[key];
-            enemyPtr->SetName(enemyPtr->GetName() + " #" + std::to_string(num));
-        }
-
-        result.push_back(std::move(enemyPtr));
-    }
-
-    return result;
+    return bestGroup;
 }
 
 double EncounterGenerator::SimulateCombat(const Party& party,
                                           const std::vector<std::shared_ptr<EnemyCreature>>& enemies) const
 {
-    if (party.IsEmpty() || party.IsDefeated())
+    return SimulateCombatRuns(party, enemies, m_simulations);
+}
+
+double EncounterGenerator::SimulateCombatRuns(const Party& party,
+                                              const std::vector<std::shared_ptr<EnemyCreature>>& enemies,
+                                              int runs) const
+{
+    if (runs < 1 || party.IsEmpty() || party.IsDefeated())
     {
         return 0.0;
     }
@@ -227,7 +276,7 @@ double EncounterGenerator::SimulateCombat(const Party& party,
 
     int partyWins = 0;
 
-    for (int sim = 0; sim < m_simulations; ++sim)
+    for (int sim = 0; sim < runs; ++sim)
     {
         Party simParty = party.Clone();
         std::vector<std::shared_ptr<EnemyCreature>> simEnemies;
@@ -262,6 +311,7 @@ double EncounterGenerator::SimulateCombat(const Party& party,
         }
 
         tracker.StartCombat();
+        std::map<const BaseCreature*, int> healsUsed;
 
         constexpr int maxSimulationRounds = 50;
         while (tracker.IsActive() && tracker.GetRound() <= maxSimulationRounds)
@@ -312,39 +362,57 @@ double EncounterGenerator::SimulateCombat(const Party& party,
 
                 if (healIdx.has_value())
                 {
-                    std::shared_ptr<BaseCreature> woundedAlly;
-                    if (heroActor != nullptr)
-                    {
-                        for (const auto& ally : simParty.GetMembers())
-                        {
-                            if (!ally->IsDefeated() && ally->GetCurrentHp() < ally->GetMaxHp() / 2)
-                            {
-                                woundedAlly = ally;
-                                break;
-                            }
-                        }
-                    }
-                    else
-                    {
-                        for (const auto& ally : simEnemies)
-                        {
-                            if (!ally->IsDefeated() && ally->GetCurrentHp() < ally->GetMaxHp() / 2)
-                            {
-                                woundedAlly = ally;
-                                break;
-                            }
-                        }
-                    }
+                    bool requiresSlot = abilities[*healIdx]->RequiresSlot();
+                    int healLimit     = requiresSlot ? 2 : 1;
 
-                    if (woundedAlly != nullptr)
+                    if (healsUsed[actor.get()] < healLimit)
                     {
-                        try
+                        std::shared_ptr<BaseCreature> woundedAlly;
+                        if (!requiresSlot)
                         {
-                            actor->UseAbility(*healIdx, *woundedAlly);
-                            acted = true;
+                            if (actor->GetCurrentHp() < actor->GetMaxHp() / 2)
+                            {
+                                woundedAlly = actor;
+                            }
                         }
-                        catch (const GameRuleException&)
+                        else if (heroActor != nullptr)
                         {
+                            for (const auto& ally : simParty.GetMembers())
+                            {
+                                if (!ally->IsDefeated() && ally->GetCurrentHp() < ally->GetMaxHp() / 2)
+                                {
+                                    if (woundedAlly == nullptr || ally->GetCurrentHp() < woundedAlly->GetCurrentHp())
+                                    {
+                                        woundedAlly = ally;
+                                    }
+                                }
+                            }
+                        }
+                        else
+                        {
+                            for (const auto& ally : simEnemies)
+                            {
+                                if (!ally->IsDefeated() && ally->GetCurrentHp() < ally->GetMaxHp() / 2)
+                                {
+                                    if (woundedAlly == nullptr || ally->GetCurrentHp() < woundedAlly->GetCurrentHp())
+                                    {
+                                        woundedAlly = ally;
+                                    }
+                                }
+                            }
+                        }
+
+                        if (woundedAlly != nullptr)
+                        {
+                            try
+                            {
+                                actor->UseAbility(*healIdx, *woundedAlly);
+                                ++healsUsed[actor.get()];
+                                acted = true;
+                            }
+                            catch (const GameRuleException&)
+                            {
+                            }
                         }
                     }
                 }
@@ -364,8 +432,11 @@ double EncounterGenerator::SimulateCombat(const Party& party,
                         }
                         if (!aliveEnemies.empty())
                         {
-                            int idx = RollDice(1, static_cast<int>(aliveEnemies.size())) - 1;
-                            target  = aliveEnemies[static_cast<std::size_t>(idx)];
+                            auto weakestIt =
+                                std::ranges::min_element(aliveEnemies, [](const std::shared_ptr<EnemyCreature>& a,
+                                                                          const std::shared_ptr<EnemyCreature>& b)
+                                                         { return a->GetCurrentHp() < b->GetCurrentHp(); });
+                            target = *weakestIt;
                         }
                     }
                     else
@@ -430,5 +501,5 @@ double EncounterGenerator::SimulateCombat(const Party& party,
         }
     }
 
-    return 100.0 * static_cast<double>(partyWins) / static_cast<double>(m_simulations);
+    return 100.0 * static_cast<double>(partyWins) / static_cast<double>(runs);
 }

@@ -24,6 +24,9 @@ private:
 
     static double GetDifficultyMultiplier(CombatDifficulty difficulty);
     static double EvaluateEnemyPower(const EnemyCreature& enemy);
+    static double GetTargetWinChance(CombatDifficulty difficulty);
+    double SimulateCombatRuns(const Party& party, const std::vector<std::shared_ptr<EnemyCreature>>& enemies,
+                              int runs) const;
 
 public:
     explicit EncounterGenerator(int simulations = 1000);

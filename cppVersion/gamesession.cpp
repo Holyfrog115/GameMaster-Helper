@@ -68,9 +68,9 @@ void GameSession::InitializeDefaultBestiary()
     // 7. Упырь
     auto ghoul = std::make_unique<EnemyCreature>(13, 15, 10, 7, 10, 6, "Упырь", 22, 1.0, 200, "Нежить", 12);
     ghoul->SetDamagePolicy(DamageType::Poison, std::make_shared<ImmunityDamagePolicy>());
+    ghoul->AddAbility(std::make_shared<AttackAbility>("Укус", "2d6", DamageType::Piercing, "str", true));
     ghoul->AddAbility(std::make_shared<AttackAbility>("Когти", "2d4", DamageType::Slashing, "dex", true,
                                                       Condition{"Паралич", 1, true}));
-    ghoul->AddAbility(std::make_shared<AttackAbility>("Укус", "2d6", DamageType::Piercing, "str", true));
     m_bestiary.Register("ghoul", std::move(ghoul));
 
     // 8. Гигантский паук
@@ -84,15 +84,15 @@ void GameSession::InitializeDefaultBestiary()
     // 9. Лютый волк
     auto wolf = std::make_unique<EnemyCreature>(17, 15, 15, 3, 12, 7, "Лютый волк", 37, 1.0, 200, "Зверь", 14);
     wolf->AddAbility(std::make_shared<AttackAbility>("Укус", "2d6", DamageType::Piercing, "str", true,
-                                                     Condition{"Сбит с ног (оглушение)", 1, true}));
+                                                     Condition{"Сбит с ног", 1, false}));
     m_bestiary.Register("wolf", std::move(wolf));
 
     // 10. Фанатик культа
     auto fanatic =
         std::make_unique<EnemyCreature>(11, 14, 12, 10, 13, 14, "Фанатик культа", 33, 2.0, 450, "Гуманоид", 13);
-    fanatic->AddAbility(std::make_shared<AttackAbility>("Кинжал", "1d4", DamageType::Piercing, "dex", true));
     fanatic->AddAbility(std::make_shared<AttackAbility>("Нечестивый жар", "2d8", DamageType::Necrotic, "wis", "wis",
                                                         true, std::nullopt, true));
+    fanatic->AddAbility(std::make_shared<AttackAbility>("Кинжал", "1d4", DamageType::Piercing, "dex", true));
     fanatic->AddAbility(std::make_shared<HealAbility>("Темное исцеление", "1d8", "wis", true));
     m_bestiary.Register("cult_fanatic", std::move(fanatic));
 
@@ -106,15 +106,15 @@ void GameSession::InitializeDefaultBestiary()
     auto winterWolf = std::make_unique<EnemyCreature>(18, 13, 14, 7, 12, 8, "Зимний волк", 75, 3.0, 700, "Монстр", 13);
     winterWolf->SetDamagePolicy(DamageType::Cold, std::make_shared<ImmunityDamagePolicy>());
     winterWolf->AddAbility(std::make_shared<AttackAbility>("Ледяной укус", "2d6", DamageType::Piercing, "str", true,
-                                                           Condition{"Сбит с ног", 1, true}));
+                                                           Condition{"Сбит с ног", 1, false}));
     winterWolf->AddAbility(std::make_shared<AttackAbility>("Морозное дыхание", "4d8", DamageType::Cold, "con", "dex",
                                                            true, std::nullopt, true));
     m_bestiary.Register("winter_wolf", std::move(winterWolf));
 
     // 13. Совомед
     auto owlbear = std::make_unique<EnemyCreature>(20, 12, 17, 3, 12, 7, "Совомед", 59, 3.0, 700, "Монстр", 13);
-    owlbear->AddAbility(std::make_shared<AttackAbility>("Клюв", "1d10", DamageType::Piercing, "str", true));
     owlbear->AddAbility(std::make_shared<AttackAbility>("Когти", "2d8", DamageType::Slashing, "str", true));
+    owlbear->AddAbility(std::make_shared<AttackAbility>("Клюв", "1d10", DamageType::Piercing, "str", true));
     m_bestiary.Register("owlbear", std::move(owlbear));
 
     // 14. Призрак
