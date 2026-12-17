@@ -1,5 +1,6 @@
 #pragma once
 #include "bestiary.hpp"
+#include "damagetype.hpp"
 #include "encountergenerator.hpp"
 #include "enemycreature.hpp"
 #include "lootgenerator.hpp"
@@ -24,6 +25,8 @@ private:
 
     void InitializeDefaultBestiary();
     static void AssignDefaultHeroAbilities(PlayerCharacter& hero);
+    bool IsEnemyNameTaken(const std::string& name) const;
+    std::string MakeUniqueEnemyName(const std::string& baseName) const;
     std::shared_ptr<BaseCreature> FindCombatant(const std::string& name) const;
     std::string EvaluateBattleOutcome();
 
@@ -47,6 +50,11 @@ public:
     std::string SimulateEncounter() const;
     std::string AddEnemyFromBestiary(const std::string& key, const std::string& customName = "",
                                      int customInitiative = -1);
+    std::string AddCustomEnemy(const std::string& name, int maxHp, int armorClass, double cr, int xpReward,
+                               const std::string& type = "Монстр", const std::string& attackDice = "1d8",
+                               DamageType damageType = DamageType::Slashing, int customInitiative = -1);
+    std::string RemovePreparedEnemy(const std::string& name);
+    std::string ClearPreparedEnemies();
     std::string GetPreparedEnemiesSummary() const;
 
     // Управление боем

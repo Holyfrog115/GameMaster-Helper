@@ -1,4 +1,5 @@
 #include "cli.hpp"
+#include "damagetype.hpp"
 #include "encountergenerator.hpp"
 #include "exceptions.hpp"
 #include "utility.hpp"
@@ -228,6 +229,47 @@ void CLI::RegisterCommands()
                                           m_running = false;
                                           return "Завершение работы помощника ведущего игры.";
                                       }};
+
+    m_commands["enemies"] =
+        CommandEntry{"enemies", "Показать текущий список подготовленных противников",
+                     [this](const std::vector<std::string>&) { return m_session.GetPreparedEnemiesSummary(); }};
+
+    m_commands["addCustomEnemy"] =
+        CommandEntry{"addCustomEnemy <имя> <максHP> <КЗ> <CR> <XP> [тип] [кости_урона] [тип_урона] [инициатива]",
+                     "Создать и добавить произвольного противника в подготовку или в активный бой",
+                     [this](const std::vector<std::string>& args)
+                     {
+                         if (args.size() < 6)
+                         {
+                             throw InvalidStatException("Использование: addCustomEnemy <имя> <максHP> <КЗ> <CR> <XP> "
+                                                        "[тип] [кости_урона] [тип_урона] [инициатива]");
+                         }
+                         int maxHp          = std::stoi(args[2]);
+                         int ac             = std::stoi(args[3]);
+                         double cr          = std::stod(args[4]);
+                         int xp             = std::stoi(args[5]);
+                         std::string type   = (args.size() >= 7) ? args[6] : "Монстр";
+                         std::string dice   = (args.size() >= 8) ? args[7] : "1d8";
+                         DamageType dmgType = (args.size() >= 9) ? ParseDamageType(args[8]) : DamageType::Slashing;
+                         int customInit     = (args.size() >= 10) ? std::stoi(args[9]) : -1;
+
+                         return m_session.AddCustomEnemy(args[1], maxHp, ac, cr, xp, type, dice, dmgType, customInit);
+                     }};
+
+    m_commands["removeEnemy"] =
+        CommandEntry{"removeEnemy <имя>", "Удалить одного противника из списка подготовки перед боем",
+                     [this](const std::vector<std::string>& args)
+                     {
+                         if (args.size() < 2)
+                         {
+                             throw InvalidStatException("Использование: removeEnemy <имя>");
+                         }
+                         return m_session.RemovePreparedEnemy(args[1]);
+                     }};
+
+    m_commands["clearEnemies"] =
+        CommandEntry{"clearEnemies", "Полностью очистить список подготовленных противников",
+                     [this](const std::vector<std::string>&) { return m_session.ClearPreparedEnemies(); }};
 }
 
 void CLI::Run()

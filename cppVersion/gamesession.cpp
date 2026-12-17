@@ -26,30 +26,123 @@ GameSession::GameSession()
 
 void GameSession::InitializeDefaultBestiary()
 {
+    // 1. Кобольд
+    auto kobold = std::make_unique<EnemyCreature>(7, 15, 9, 8, 7, 8, "Кобольд", 5, 0.125, 25, "Гуманоид", 12);
+    kobold->AddAbility(std::make_shared<AttackAbility>("Кинжал", "1d4", DamageType::Piercing, "dex", true));
+    kobold->AddAbility(std::make_shared<AttackAbility>("Праща", "1d4", DamageType::Bludgeoning, "dex", true));
+    m_bestiary.Register("kobold", std::move(kobold));
+
+    // 2. Разбойник
+    auto bandit = std::make_unique<EnemyCreature>(11, 12, 12, 10, 10, 10, "Разбойник", 11, 0.125, 25, "Гуманоид", 12);
+    bandit->AddAbility(std::make_shared<AttackAbility>("Ятаган", "1d6", DamageType::Slashing, "dex", true));
+    bandit->AddAbility(std::make_shared<AttackAbility>("Легкий арбалет", "1d8", DamageType::Piercing, "dex", true));
+    m_bestiary.Register("bandit", std::move(bandit));
+
+    // 3. Гоблин
     auto goblin = std::make_unique<EnemyCreature>(8, 14, 10, 10, 8, 8, "Гоблин", 7, 0.25, 50, "Гуманоид", 13);
     goblin->AddAbility(std::make_shared<AttackAbility>("Ятаган", "1d6", DamageType::Slashing, "dex", true));
     goblin->AddAbility(std::make_shared<AttackAbility>("Короткий лук", "1d6", DamageType::Piercing, "dex", true));
     m_bestiary.Register("goblin", std::move(goblin));
 
+    // 4. Скелет
     auto skeleton = std::make_unique<EnemyCreature>(10, 14, 15, 6, 8, 5, "Скелет", 13, 0.25, 50, "Нежить", 13);
     skeleton->SetDamagePolicy(DamageType::Bludgeoning, std::make_shared<VulnerabilityDamagePolicy>());
     skeleton->SetDamagePolicy(DamageType::Poison, std::make_shared<ImmunityDamagePolicy>());
     skeleton->AddAbility(std::make_shared<AttackAbility>("Короткий меч", "1d6", DamageType::Piercing, "dex", true));
+    skeleton->AddAbility(std::make_shared<AttackAbility>("Короткий лук", "1d6", DamageType::Piercing, "dex", true));
     m_bestiary.Register("skeleton", std::move(skeleton));
 
+    // 5. Зомби
+    auto zombie = std::make_unique<EnemyCreature>(13, 6, 16, 3, 6, 5, "Зомби", 22, 0.25, 50, "Нежить", 8);
+    zombie->SetDamagePolicy(DamageType::Poison, std::make_shared<ImmunityDamagePolicy>());
+    zombie->AddAbility(std::make_shared<AttackAbility>("Тяжелый удар", "1d6", DamageType::Bludgeoning, "str", true));
+    m_bestiary.Register("zombie", std::move(zombie));
+
+    // 6. Орк
     auto orc = std::make_unique<EnemyCreature>(16, 12, 16, 7, 11, 10, "Орк", 15, 0.5, 100, "Гуманоид", 13);
     orc->AddAbility(std::make_shared<AttackAbility>("Секира", "1d12", DamageType::Slashing, "str", true));
+    orc->AddAbility(std::make_shared<AttackAbility>("Метательное копье", "1d6", DamageType::Piercing, "str", true));
     m_bestiary.Register("orc", std::move(orc));
 
+    // 7. Упырь
+    auto ghoul = std::make_unique<EnemyCreature>(13, 15, 10, 7, 10, 6, "Упырь", 22, 1.0, 200, "Нежить", 12);
+    ghoul->SetDamagePolicy(DamageType::Poison, std::make_shared<ImmunityDamagePolicy>());
+    ghoul->AddAbility(std::make_shared<AttackAbility>("Когти", "2d4", DamageType::Slashing, "dex", true,
+                                                      Condition{"Паралич", 1, true}));
+    ghoul->AddAbility(std::make_shared<AttackAbility>("Укус", "2d6", DamageType::Piercing, "str", true));
+    m_bestiary.Register("ghoul", std::move(ghoul));
+
+    // 8. Гигантский паук
+    auto spider = std::make_unique<EnemyCreature>(14, 16, 12, 2, 11, 4, "Гигантский паук", 26, 1.0, 200, "Зверь", 14);
+    spider->AddAbility(std::make_shared<AttackAbility>("Ядовитый укус", "1d8", DamageType::Piercing, "dex", true,
+                                                       Condition{"Отравлен", 2, false}));
+    spider->AddAbility(std::make_shared<AttackAbility>("Кислотная паутина", "1d4", DamageType::Acid, "dex", "dex",
+                                                       false, Condition{"Опутан", 1, true}, false));
+    m_bestiary.Register("spider", std::move(spider));
+
+    // 9. Лютый волк
     auto wolf = std::make_unique<EnemyCreature>(17, 15, 15, 3, 12, 7, "Лютый волк", 37, 1.0, 200, "Зверь", 14);
     wolf->AddAbility(std::make_shared<AttackAbility>("Укус", "2d6", DamageType::Piercing, "str", true,
                                                      Condition{"Сбит с ног (оглушение)", 1, true}));
     m_bestiary.Register("wolf", std::move(wolf));
 
+    // 10. Фанатик культа
+    auto fanatic =
+        std::make_unique<EnemyCreature>(11, 14, 12, 10, 13, 14, "Фанатик культа", 33, 2.0, 450, "Гуманоид", 13);
+    fanatic->AddAbility(std::make_shared<AttackAbility>("Кинжал", "1d4", DamageType::Piercing, "dex", true));
+    fanatic->AddAbility(std::make_shared<AttackAbility>("Нечестивый жар", "2d8", DamageType::Necrotic, "wis", "wis",
+                                                        true, std::nullopt, true));
+    fanatic->AddAbility(std::make_shared<HealAbility>("Темное исцеление", "1d8", "wis", true));
+    m_bestiary.Register("cult_fanatic", std::move(fanatic));
+
+    // 11. Огр
     auto ogre = std::make_unique<EnemyCreature>(19, 8, 16, 5, 7, 7, "Огр", 59, 2.0, 450, "Великан", 11);
     ogre->AddAbility(std::make_shared<AttackAbility>("Палица", "2d8", DamageType::Bludgeoning, "str", true));
+    ogre->AddAbility(std::make_shared<AttackAbility>("Метательное копье", "2d6", DamageType::Piercing, "str", true));
     m_bestiary.Register("ogre", std::move(ogre));
 
+    // 12. Зимний волк
+    auto winterWolf = std::make_unique<EnemyCreature>(18, 13, 14, 7, 12, 8, "Зимний волк", 75, 3.0, 700, "Монстр", 13);
+    winterWolf->SetDamagePolicy(DamageType::Cold, std::make_shared<ImmunityDamagePolicy>());
+    winterWolf->AddAbility(std::make_shared<AttackAbility>("Ледяной укус", "2d6", DamageType::Piercing, "str", true,
+                                                           Condition{"Сбит с ног", 1, true}));
+    winterWolf->AddAbility(std::make_shared<AttackAbility>("Морозное дыхание", "4d8", DamageType::Cold, "con", "dex",
+                                                           true, std::nullopt, true));
+    m_bestiary.Register("winter_wolf", std::move(winterWolf));
+
+    // 13. Совомед
+    auto owlbear = std::make_unique<EnemyCreature>(20, 12, 17, 3, 12, 7, "Совомед", 59, 3.0, 700, "Монстр", 13);
+    owlbear->AddAbility(std::make_shared<AttackAbility>("Клюв", "1d10", DamageType::Piercing, "str", true));
+    owlbear->AddAbility(std::make_shared<AttackAbility>("Когти", "2d8", DamageType::Slashing, "str", true));
+    m_bestiary.Register("owlbear", std::move(owlbear));
+
+    // 14. Призрак
+    auto ghost = std::make_unique<EnemyCreature>(7, 13, 10, 10, 12, 17, "Призрак", 45, 4.0, 1100, "Нежить", 11);
+    ghost->SetDamagePolicy(DamageType::Cold, std::make_shared<ImmunityDamagePolicy>());
+    ghost->SetDamagePolicy(DamageType::Poison, std::make_shared<ImmunityDamagePolicy>());
+    ghost->SetDamagePolicy(DamageType::Necrotic, std::make_shared<ImmunityDamagePolicy>());
+    ghost->SetDamagePolicy(DamageType::Slashing, std::make_shared<ResistanceDamagePolicy>());
+    ghost->SetDamagePolicy(DamageType::Piercing, std::make_shared<ResistanceDamagePolicy>());
+    ghost->SetDamagePolicy(DamageType::Bludgeoning, std::make_shared<ResistanceDamagePolicy>());
+    ghost->SetDamagePolicy(DamageType::Fire, std::make_shared<ResistanceDamagePolicy>());
+    ghost->SetDamagePolicy(DamageType::Acid, std::make_shared<ResistanceDamagePolicy>());
+    ghost->SetDamagePolicy(DamageType::Lightning, std::make_shared<ResistanceDamagePolicy>());
+    ghost->SetDamagePolicy(DamageType::Thunder, std::make_shared<ResistanceDamagePolicy>());
+    ghost->AddAbility(std::make_shared<AttackAbility>("Увядающее касание", "4d6", DamageType::Necrotic, "cha", false,
+                                                      std::nullopt, false));
+    ghost->AddAbility(std::make_shared<AttackAbility>("Пугающий вопль", "2d6", DamageType::Psychic, "cha", "wis", false,
+                                                      Condition{"Испуган", 2, false}, true));
+    m_bestiary.Register("ghost", std::move(ghost));
+
+    // 15. Тролль
+    auto troll = std::make_unique<EnemyCreature>(18, 13, 20, 7, 9, 7, "Тролль", 84, 5.0, 1800, "Великан", 15);
+    troll->SetDamagePolicy(DamageType::Fire, std::make_shared<VulnerabilityDamagePolicy>());
+    troll->SetDamagePolicy(DamageType::Acid, std::make_shared<VulnerabilityDamagePolicy>());
+    troll->AddAbility(std::make_shared<AttackAbility>("Когти", "2d6", DamageType::Slashing, "str", true));
+    troll->AddAbility(std::make_shared<AttackAbility>("Укус", "1d6", DamageType::Piercing, "str", true));
+    m_bestiary.Register("troll", std::move(troll));
+
+    // 16. Огненный элементаль
     auto elemental =
         std::make_unique<EnemyCreature>(10, 17, 16, 6, 10, 7, "Огненный элементаль", 102, 5.0, 1800, "Элементаль", 13);
     elemental->SetDamagePolicy(DamageType::Fire, std::make_shared<ImmunityDamagePolicy>());
@@ -59,6 +152,16 @@ void GameSession::InitializeDefaultBestiary()
     elemental->SetDamagePolicy(DamageType::Bludgeoning, std::make_shared<ResistanceDamagePolicy>());
     elemental->AddAbility(std::make_shared<AttackAbility>("Касание пламени", "2d6", DamageType::Fire, "dex", true));
     m_bestiary.Register("elemental", std::move(elemental));
+
+    // 17. Молодой красный дракон
+    auto dragon = std::make_unique<EnemyCreature>(20, 10, 20, 14, 11, 19, "Молодой красный дракон", 178, 10.0, 5900,
+                                                  "Дракон", 18);
+    dragon->SetDamagePolicy(DamageType::Fire, std::make_shared<ImmunityDamagePolicy>());
+    dragon->AddAbility(std::make_shared<AttackAbility>("Укус", "2d10", DamageType::Piercing, "str", true));
+    dragon->AddAbility(std::make_shared<AttackAbility>("Когти", "2d6", DamageType::Slashing, "str", true));
+    dragon->AddAbility(std::make_shared<AttackAbility>("Огненное дыхание", "8d6", DamageType::Fire, "con", "dex", true,
+                                                       std::nullopt, true));
+    m_bestiary.Register("young_red_dragon", std::move(dragon));
 }
 
 void GameSession::AssignDefaultHeroAbilities(PlayerCharacter& hero)
@@ -67,35 +170,59 @@ void GameSession::AssignDefaultHeroAbilities(PlayerCharacter& hero)
     if (cls == "воин" || cls == "fighter")
     {
         hero.AddAbility(std::make_shared<AttackAbility>("Длинный меч", "1d8", DamageType::Slashing, "str", true));
-        hero.AddAbility(std::make_shared<AttackAbility>("Тяжёлый арбалет", "1d10", DamageType::Piercing, "dex", true));
+        hero.AddAbility(std::make_shared<AttackAbility>("Тяжелый арбалет", "1d10", DamageType::Piercing, "dex", true));
+        hero.AddAbility(std::make_shared<AttackAbility>("Удар щитом", "1d6", DamageType::Bludgeoning, "str", true,
+                                                        Condition{"Оглушен", 1, true}));
+        hero.AddAbility(std::make_shared<AttackAbility>("Рассекающий выпад", "1d8", DamageType::Slashing, "str", "dex",
+                                                        false, std::nullopt, false));
+        hero.AddAbility(std::make_shared<HealAbility>("Второе дыхание", "1d10+3", "", false));
     }
     else if (cls == "варвар" || cls == "barbarian")
     {
         hero.AddAbility(std::make_shared<AttackAbility>("Двуручный топор", "1d12", DamageType::Slashing, "str", true));
+        hero.AddAbility(std::make_shared<AttackAbility>("Метательное копье", "1d6", DamageType::Piercing, "str", true));
         hero.AddAbility(std::make_shared<AttackAbility>("Оглушающий удар", "1d6", DamageType::Bludgeoning, "str", true,
-                                                        Condition{"Оглушён", 1, true}));
+                                                        Condition{"Оглушен", 1, true}));
+        hero.AddAbility(std::make_shared<AttackAbility>("Сокрушительный натиск", "2d6", DamageType::Bludgeoning, "str",
+                                                        "con", true, Condition{"Сбит с ног", 1, true}, false));
+        hero.AddAbility(std::make_shared<AttackAbility>("Яростный рев", "1d4", DamageType::Thunder, "str", "wis", false,
+                                                        Condition{"Испуган", 2, false}, false));
     }
     else if (cls == "жрец" || cls == "cleric")
     {
         hero.AddAbility(std::make_shared<AttackAbility>("Священное пламя", "1d8", DamageType::Radiant, "wis", "dex",
                                                         false, std::nullopt, false));
-        hero.AddAbility(std::make_shared<HealAbility>("Лечащее слово", "1d8", "wis", true));
         hero.AddAbility(std::make_shared<AttackAbility>("Булава", "1d6", DamageType::Bludgeoning, "str", true));
+        hero.AddAbility(std::make_shared<AttackAbility>("Направляющий снаряд", "4d6", DamageType::Radiant, "wis", false,
+                                                        Condition{"Помечен светом", 1, false}, true));
+        hero.AddAbility(std::make_shared<AttackAbility>("Колокол мертвых", "1d12", DamageType::Necrotic, "wis", "wis",
+                                                        false, std::nullopt, false));
+        hero.AddAbility(std::make_shared<HealAbility>("Лечащее слово", "1d8", "wis", true));
+        hero.AddAbility(std::make_shared<HealAbility>("Молитва исцеления", "2d8", "wis", true));
     }
     else if (cls == "маг" || cls == "волшебник" || cls == "wizard")
     {
         hero.AddAbility(std::make_shared<AttackAbility>("Огненный снаряд", "1d10", DamageType::Fire, "int", false,
                                                         std::nullopt, false));
+        hero.AddAbility(std::make_shared<AttackAbility>("Луч холода", "1d8", DamageType::Cold, "int", false,
+                                                        Condition{"Замедлен", 1, false}, false));
+        hero.AddAbility(std::make_shared<AttackAbility>("Волна грома", "2d8", DamageType::Thunder, "int", "con", true,
+                                                        Condition{"Отброшен", 1, false}, true));
         hero.AddAbility(std::make_shared<AttackAbility>("Огненный шар", "4d6", DamageType::Fire, "int", "dex", true,
                                                         std::nullopt, true));
     }
     else if (cls == "плут" || cls == "rogue")
     {
-        hero.AddAbility(std::make_shared<AttackAbility>("Рапира", "2d6", DamageType::Piercing, "dex", true));
+        hero.AddAbility(std::make_shared<AttackAbility>("Рапира", "1d8", DamageType::Piercing, "dex", true));
+        hero.AddAbility(std::make_shared<AttackAbility>("Короткий лук", "1d6", DamageType::Piercing, "dex", true));
+        hero.AddAbility(std::make_shared<AttackAbility>("Скрытая атака", "3d6", DamageType::Piercing, "dex", true));
+        hero.AddAbility(std::make_shared<AttackAbility>("Отравленный кинжал", "1d4", DamageType::Poison, "dex", true,
+                                                        Condition{"Отравлен", 2, false}, false));
     }
     else
     {
         hero.AddAbility(std::make_shared<AttackAbility>("Атака оружием", "1d8", DamageType::Slashing, "str", true));
+        hero.AddAbility(std::make_shared<AttackAbility>("Бросок кинжала", "1d4", DamageType::Piercing, "dex", true));
     }
 }
 
@@ -167,7 +294,7 @@ std::string GameSession::RemoveHero(const std::string& name)
     {
         throw GameRuleException("Персонаж \"" + name + "\" не найден в отряде.");
     }
-    return "Персонаж \"" + name + "\" удалён из отряда.";
+    return "Персонаж \"" + name + "\" удален из отряда.";
 }
 
 std::string GameSession::ReviveHero(const std::string& name, int hp)
@@ -180,7 +307,7 @@ std::string GameSession::ReviveHero(const std::string& name, int hp)
     {
         throw GameRuleException("Персонаж \"" + name + "\" не найден в отряде.");
     }
-    return "Персонаж \"" + name + "\" воскрешён (" + std::to_string(hp) + " HP).";
+    return "Персонаж \"" + name + "\" воскрешен (" + std::to_string(hp) + " HP).";
 }
 
 std::string GameSession::ReviveAll(int hp)
@@ -223,7 +350,7 @@ std::string GameSession::GenerateEncounter(CombatDifficulty difficulty)
     {
         oss << "  " << (i + 1) << ". " << m_preparedEnemies[i]->Describe() << "\n";
     }
-    oss << "Расчётный шанс победы отряда (" << m_encounterGenerator.GetSimulations() << " симуляций): " << std::fixed
+    oss << "Расчетный шанс победы отряда (" << m_encounterGenerator.GetSimulations() << " симуляций): " << std::fixed
         << std::setprecision(1) << winChance << "%";
 
     return oss.str();
@@ -237,12 +364,12 @@ std::string GameSession::SimulateEncounter() const
     }
     if (m_preparedEnemies.empty())
     {
-        throw GameRuleException("Группа противников ещё не подобрана.");
+        throw GameRuleException("Группа противников еще не подобрана.");
     }
 
     double winChance = m_encounterGenerator.SimulateCombat(m_party, m_preparedEnemies);
     std::ostringstream oss;
-    oss << "Результат симуляции (" << m_encounterGenerator.GetSimulations() << " боёв): шанс победы отряда \""
+    oss << "Результат симуляции (" << m_encounterGenerator.GetSimulations() << " боев): шанс победы отряда \""
         << m_party.GetName() << "\" составляет " << std::fixed << std::setprecision(1) << winChance << "%.";
     return oss.str();
 }
@@ -259,6 +386,15 @@ std::string GameSession::AddEnemyFromBestiary(const std::string& key, const std:
     }
     spawned.release();
     std::shared_ptr<EnemyCreature> enemyPtr(rawEnemy);
+
+    if (customName.empty())
+    {
+        enemyPtr->SetName(MakeUniqueEnemyName(enemyPtr->GetName()));
+    }
+    else if (IsEnemyNameTaken(customName))
+    {
+        throw GameRuleException("Участник с именем \"" + customName + "\" уже присутствует в текущем столкновении.");
+    }
 
     if (m_tracker.IsActive())
     {
@@ -501,7 +637,7 @@ std::string GameSession::UseCurrentActorAbility(std::size_t oneBasedIndex, const
             Reward loot = m_lootGenerator.GenerateLoot(*enemyTarget);
             m_pendingRewards.push_back(loot);
             m_tracker.RemoveDefeated();
-            oss << "\n" << enemyTarget->GetName() << " повержен и удалён из трекера ходов!\n" << loot.Describe();
+            oss << "\n" << enemyTarget->GetName() << " повержен и удален из трекера ходов!\n" << loot.Describe();
         }
     }
 
@@ -600,7 +736,7 @@ std::string GameSession::EndBattle()
     }
     m_tracker.EndCombat();
     m_pendingRewards.clear();
-    return "Бой завершён вручную ведущим игры.";
+    return "Бой завершен вручную ведущим игры.";
 }
 
 std::string GameSession::GetCombatLog() const
@@ -621,4 +757,97 @@ std::string GameSession::GetBattleExtremes() const
     oss << "Минимальное здоровье: " << lowest->Describe() << "\n"
         << "Максимальное здоровье: " << highest->Describe();
     return oss.str();
+}
+
+bool GameSession::IsEnemyNameTaken(const std::string& name) const
+{
+    std::string targetLower = LowerString(name);
+    if (m_tracker.IsActive())
+    {
+        return FindCombatant(name) != nullptr;
+    }
+
+    return std::ranges::any_of(m_preparedEnemies, [&targetLower](const std::shared_ptr<EnemyCreature>& enemy)
+                               { return enemy != nullptr && LowerString(enemy->GetName()) == targetLower; });
+}
+
+std::string GameSession::MakeUniqueEnemyName(const std::string& baseName) const
+{
+    if (!IsEnemyNameTaken(baseName))
+    {
+        return baseName;
+    }
+
+    int counter = 2;
+    while (true)
+    {
+        std::string candidate = baseName + " #" + std::to_string(counter);
+        if (!IsEnemyNameTaken(candidate))
+        {
+            return candidate;
+        }
+        ++counter;
+    }
+}
+
+std::string GameSession::AddCustomEnemy(const std::string& name, int maxHp, int armorClass, double cr, int xpReward,
+                                        const std::string& type, const std::string& attackDice, DamageType damageType,
+                                        int customInitiative)
+{
+    if (name.empty())
+    {
+        throw InvalidStatException("Имя противника не может быть пустым.");
+    }
+
+    std::string finalName = MakeUniqueEnemyName(name);
+    auto enemyPtr =
+        std::make_shared<EnemyCreature>(12, 12, 12, 10, 10, 10, finalName, maxHp, cr, xpReward, type, armorClass);
+    enemyPtr->AddAbility(std::make_shared<AttackAbility>("Атака", attackDice, damageType, "str", true));
+
+    if (m_tracker.IsActive())
+    {
+        int init = (customInitiative >= 0) ? customInitiative : enemyPtr->RollInitiative();
+        m_tracker.Add(enemyPtr, init);
+        return "Пользовательское подкрепление вступило в бой: " + enemyPtr->Describe() + " [Инициатива " +
+               std::to_string(init) + "]";
+    }
+
+    m_preparedEnemies.push_back(enemyPtr);
+    return "В список противников добавлен пользовательский враг: " + enemyPtr->Describe();
+}
+
+std::string GameSession::RemovePreparedEnemy(const std::string& name)
+{
+    if (m_tracker.IsActive())
+    {
+        throw GameRuleException("Нельзя удалять врагов из списка подготовки во время активного боя.");
+    }
+
+    std::string targetLower = LowerString(name);
+    auto it = std::ranges::find_if(m_preparedEnemies, [&targetLower](const std::shared_ptr<EnemyCreature>& enemy)
+                                   { return enemy != nullptr && LowerString(enemy->GetName()) == targetLower; });
+    if (it == m_preparedEnemies.end())
+    {
+        throw GameRuleException("Противник \"" + name + "\" не найден в списке подготовки.");
+    }
+
+    std::string removedName = (*it)->GetName();
+    m_preparedEnemies.erase(it);
+    return "Противник \"" + removedName + "\" удалён из списка подготовки.";
+}
+
+std::string GameSession::ClearPreparedEnemies()
+{
+    if (m_tracker.IsActive())
+    {
+        throw GameRuleException("Нельзя очищать список подготовки во время активного боя.");
+    }
+    if (m_preparedEnemies.empty())
+    {
+        return "Список подготовленных противников и так пуст.";
+    }
+
+    std::size_t count = m_preparedEnemies.size();
+    m_preparedEnemies.clear();
+    return "Список подготовленных противников очищен (удалено: " + std::to_string(count) + ").";
 }
