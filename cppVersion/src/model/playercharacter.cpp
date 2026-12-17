@@ -70,6 +70,7 @@ std::string PlayerCharacter::RollDeathSavingThrow()
         ++m_successfulSavingThrows;
         if (m_successfulSavingThrows >= 3)
         {
+            Heal(1);
             return GetName() + ": спасбросок " + std::to_string(roll) + " (успех 3/3) — персонаж стабилизировался.";
         }
         return GetName() + ": спасбросок " + std::to_string(roll) + " (успех " +
