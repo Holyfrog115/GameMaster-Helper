@@ -171,12 +171,13 @@ void CLI::RegisterCommands()
                      [this](const std::vector<std::string>&) { return m_session.GetCurrentActorAbilities(); }};
 
     m_commands["use"] =
-        CommandEntry{"use <номер_способности> <имя_цели>", "Применить способность активного существа на выбранную цель",
+        CommandEntry{"use <номер_способности> <номер_или_имя_цели>",
+                     "Применить способность активного существа на цель (по номеру из status или по имени)",
                      [this](const std::vector<std::string>& args)
                      {
                          if (args.size() < 3)
                          {
-                             throw InvalidStatException("Использование: use <номер_способности> <имя_цели>");
+                             throw InvalidStatException("Использование: use <номер_способности> <номер_или_имя_цели>");
                          }
                          std::size_t idx = static_cast<std::size_t>(std::stoul(args[1]));
                          return m_session.UseCurrentActorAbility(idx, args[2]);
@@ -186,19 +187,19 @@ void CLI::RegisterCommands()
         CommandEntry{"deathSave", "Совершить спасбросок от смерти для активного персонажа с 0 HP",
                      [this](const std::vector<std::string>&) { return m_session.RollCurrentActorDeathSave(); }};
 
-    m_commands["condition"] =
-        CommandEntry{"condition <имя_цели> <название> <раунды> [блокирует_действия: 0|1]",
-                     "Наложить временное состояние на участника боя", [this](const std::vector<std::string>& args)
-                     {
-                         if (args.size() < 4)
-                         {
-                             throw InvalidStatException(
-                                 "Использование: condition <имя_цели> <название> <раунды> [блокирует_действия: 0|1]");
-                         }
-                         int rounds   = std::stoi(args[3]);
-                         bool blocked = (args.size() >= 5) ? (std::stoi(args[4]) != 0) : false;
-                         return m_session.ApplyCondition(args[1], args[2], rounds, blocked);
-                     }};
+    m_commands["condition"] = CommandEntry{
+        "condition <номер_или_имя_цели> <название> <раунды> [блокирует_действия: 0|1]",
+        "Наложить временное состояние на участника боя", [this](const std::vector<std::string>& args)
+        {
+            if (args.size() < 4)
+            {
+                throw InvalidStatException(
+                    "Использование: condition <номер_или_имя_цели> <название> <раунды> [блокирует_действия: 0|1]");
+            }
+            int rounds   = std::stoi(args[3]);
+            bool blocked = (args.size() >= 5) ? (std::stoi(args[4]) != 0) : false;
+            return m_session.ApplyCondition(args[1], args[2], rounds, blocked);
+        }};
 
     m_commands["nextTurn"] = CommandEntry{"nextTurn", "Завершить ход текущего существа и передать ход следующему",
                                           [this](const std::vector<std::string>&) { return m_session.NextTurn(); }};

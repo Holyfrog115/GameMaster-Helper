@@ -28,6 +28,7 @@ private:
     bool IsEnemyNameTaken(const std::string& name) const;
     std::string MakeUniqueEnemyName(const std::string& baseName) const;
     std::shared_ptr<BaseCreature> FindCombatant(const std::string& name) const;
+    std::shared_ptr<BaseCreature> ResolveTarget(const std::string& target) const;
     std::string EvaluateBattleOutcome();
 
 public:

@@ -8,6 +8,7 @@
 #include "utility.hpp"
 #include "vulnerabilitydp.hpp"
 #include <algorithm>
+#include <cctype>
 #include <iomanip>
 #include <memory>
 #include <optional>
@@ -492,6 +493,36 @@ std::shared_ptr<BaseCreature> GameSession::FindCombatant(const std::string& name
     return nullptr;
 }
 
+std::shared_ptr<BaseCreature> GameSession::ResolveTarget(const std::string& target) const
+{
+    bool isNumber =
+        !target.empty() && std::ranges::all_of(target, [](unsigned char ch) { return std::isdigit(ch) != 0; });
+
+    if (isNumber)
+    {
+        const auto& entries = m_tracker.GetEntries();
+        if (entries.empty())
+        {
+            throw GameRuleException("В трекере ходов нет участников.");
+        }
+
+        std::size_t idx = std::stoul(target);
+        if (idx == 0 || idx > entries.size())
+        {
+            throw InvalidStatException("Некорректный номер цели (доступно от 1 до " + std::to_string(entries.size()) +
+                                       ").");
+        }
+        return entries[idx - 1].creature;
+    }
+
+    auto found = FindCombatant(target);
+    if (found == nullptr)
+    {
+        throw GameRuleException("Цель \"" + target + "\" не найдена среди участников боя.");
+    }
+    return found;
+}
+
 std::string GameSession::EvaluateBattleOutcome()
 {
     if (!m_tracker.IsActive())
@@ -618,11 +649,7 @@ std::string GameSession::UseCurrentActorAbility(std::size_t oneBasedIndex, const
         throw GameRuleException("Нет активного существа.");
     }
 
-    auto target = FindCombatant(targetName);
-    if (target == nullptr)
-    {
-        throw GameRuleException("Цель \"" + targetName + "\" не найдена среди участников боя.");
-    }
+    auto target = ResolveTarget(targetName);
 
     ActionResult result = actor->UseAbility(oneBasedIndex - 1, *target);
     m_tracker.LogEvent(result.description);
@@ -683,11 +710,7 @@ std::string GameSession::ApplyCondition(const std::string& targetName, const std
         throw GameRuleException("Наложение временных состояний доступно во время боя.");
     }
 
-    auto target = FindCombatant(targetName);
-    if (target == nullptr)
-    {
-        throw GameRuleException("Существо \"" + targetName + "\" не найдено в бою.");
-    }
+    auto target = ResolveTarget(targetName);
 
     Condition cond{conditionName, durationRounds, blocksActions};
     if (!target->ApplyCondition(cond))
