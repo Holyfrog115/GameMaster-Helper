@@ -43,14 +43,49 @@ int ParseIntStrict(std::string_view text)
 
 std::string LowerString(const std::string& str)
 {
-    std::string loweredString;
-    loweredString.reserve(str.length());
-    for (char letter : str)
+    std::string result;
+
+    for (std::size_t i = 0; i < str.size(); ++i)
     {
-        loweredString += static_cast<char>(std::tolower(static_cast<unsigned char>(letter)));
+        auto c = static_cast<unsigned char>(str[i]);
+
+        if (c >= 'A' && c <= 'Z')
+        {
+            result.push_back(static_cast<char>(c + ('a' - 'A')));
+            continue;
+        }
+
+        if (c == 0xD0 && i + 1 < str.size())
+        {
+            auto next = static_cast<unsigned char>(str[i + 1]);
+
+            if (next >= 0x90 && next <= 0x9F) // А–П -> а–п
+            {
+                result.push_back(static_cast<char>(0xD0));
+                result.push_back(static_cast<char>(next + 0x20));
+                ++i;
+                continue;
+            }
+            if (next >= 0xA0 && next <= 0xAF) // Р–Я -> р–я
+            {
+                result.push_back(static_cast<char>(0xD1));
+                result.push_back(static_cast<char>(next - 0x20));
+                ++i;
+                continue;
+            }
+            if (next == 0x81) // Ё -> ё
+            {
+                result.push_back(static_cast<char>(0xD1));
+                result.push_back(static_cast<char>(0x91));
+                ++i;
+                continue;
+            }
+        }
+
+        result.push_back(static_cast<char>(c));
     }
 
-    return loweredString;
+    return result;
 }
 
 int RollDice(int count, int sides, int modifier)
