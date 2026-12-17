@@ -242,7 +242,7 @@ void Party::SortByLevel()
 std::vector<std::shared_ptr<PlayerCharacter>> Party::GetAliveMembers() const
 {
     std::vector<std::shared_ptr<PlayerCharacter>> alive;
-    std::ranges::copy_if(m_members, std::back_inserter(alive),
-                         [](const std::shared_ptr<PlayerCharacter>& member) { return !member->IsDefeated(); });
+    std::ranges::copy_if(m_members, std::back_inserter(alive), [](const std::shared_ptr<PlayerCharacter>& member)
+                         { return !member->IsDefeated() && member->GetCurrentHp() > 0; });
     return alive;
 }
