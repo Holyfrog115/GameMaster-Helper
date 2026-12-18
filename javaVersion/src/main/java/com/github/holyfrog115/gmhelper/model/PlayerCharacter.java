@@ -1,45 +1,47 @@
 package com.github.holyfrog115.gmhelper.model;
+
 import com.github.holyfrog115.gmhelper.exception.DeadCreatureException;
 import com.github.holyfrog115.gmhelper.exception.GameRuleException;
 import com.github.holyfrog115.gmhelper.exception.InvalidStatException;
 import com.github.holyfrog115.gmhelper.utils.DiceUtils;
+
 import java.util.Objects;
 
-public final class PlayerCharacter extends BaseCreature implements AutoCloseable {
+public final class PlayerCharacter extends BaseCreature {
     private int level;
     private int successfulSavingThrows = 0;
     private int failedSavingThrows = 0;
-    private String characterClass;
     private int xp = 0;
-    private Coins wallet = new Coins();
+    private String characterClass;
+    private Coins wallet = Coins.ZERO;
 
     public PlayerCharacter(int str, int dex, int con, int intel, int wis, int cha,
-                           String name, int level, int maxHp, String characterClass) {
-        super(name, maxHp, str, dex, con, intel, wis, cha);
-        this.characterClass = characterClass;
-
+                           String name, int level, int maxHp, String characterClass, int armorClass) {
+        super(name, maxHp, str, dex, con, intel, wis, cha, armorClass);
         if (level < 1 || level > 20) {
             throw new InvalidStatException("Уровень персонажа должен быть от 1 до 20.");
         }
         this.level = level;
+        this.characterClass = characterClass;
+    }
 
-        System.out.println("PlayerCharacter() -> Объект создан (" + getName() + ")");
+    public PlayerCharacter(int str, int dex, int con, int intel, int wis, int cha,
+                           String name, int level, int maxHp, String characterClass) {
+        this(str, dex, con, intel, wis, cha, name, level, maxHp, characterClass, 10);
     }
 
     public PlayerCharacter() {
-        this(10, 10, 10, 10, 10, 10, "", 1, 1, "");
+        this(10, 10, 10, 10, 10, 10, "", 1, 1, "", 10);
     }
 
     public PlayerCharacter(PlayerCharacter other) {
         super(other);
-        this.attributes = new Attributes(other.attributes);
-        this.characterClass = other.characterClass;
+        this.level = other.level;
         this.successfulSavingThrows = other.successfulSavingThrows;
         this.failedSavingThrows = other.failedSavingThrows;
-        this.level = other.level;
         this.xp = other.xp;
+        this.characterClass = other.characterClass;
         this.wallet = other.wallet;
-        System.out.println("PlayerCharacter(const PlayerCharacter& other) -> объект скопирован");
     }
 
     @Override
@@ -48,11 +50,9 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
     }
 
     @Override
-    public void close() {
-        System.out.println("~PlayerCharacter() -> Объект уничтожен (" + getName() + ")");
+    public int getProficiencyBonus() {
+        return 2 + (level - 1) / 4;
     }
-
-    // Get методы
 
     public int getLevel() {
         return level;
@@ -70,14 +70,20 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
         return xp;
     }
 
+    public int getSuccessfulSavingThrows() {
+        return successfulSavingThrows;
+    }
+
+    public int getFailedSavingThrows() {
+        return failedSavingThrows;
+    }
+
     public int getXpToNextLevel() {
         if (level >= 20) {
             return 0;
         }
         return (level * 300) - xp;
     }
-
-    // Set методы
 
     public void setLevel(int level) {
         if (level < 1 || level > 20) {
@@ -90,61 +96,150 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
         this.characterClass = characterClass;
     }
 
-    // Основные методы
-
     public void levelUp() {
-        if (level < 20) {
-            level++;
-            System.out.println("Уровень повышен. Текущий уровень: " + level);
-        } else {
+        if (level >= 20) {
             throw new GameRuleException("Достигнут максимальный уровень персонажа (20).");
         }
-    }
-
-    public int calculateCarryingCapacity() {
-        return attributes.calculateCarryingCapacity();
+        level++;
     }
 
     public void leaveParty(Party party) {
         party.removeCharacter(this);
     }
 
+    public String rollDeathSavingThrow() {
+        if (isDefeated()) {
+            throw new DeadCreatureException(getName());
+        }
+        if (getCurrentHp() > 0) {
+            throw new GameRuleException(
+                    "Спасбросок от смерти не требуется: у персонажа \"" + getName() + "\" > 0 HP.");
+        }
+
+        int roll = DiceUtils.rollD20();
+        if (roll >= 10) {
+            successfulSavingThrows++;
+            if (successfulSavingThrows >= 3) {
+                heal(1);
+                return getName() + ": спасбросок " + roll
+                        + " (успех 3/3) — персонаж приходит в сознание с 1 HP.";
+            }
+            return getName() + ": спасбросок " + roll + " (успех " + successfulSavingThrows + "/3).";
+        }
+
+        failedSavingThrows++;
+        if (failedSavingThrows >= 3) {
+            isDefeated = true;
+            return getName() + ": спасбросок " + roll + " (провал 3/3) — персонаж погиб.";
+        }
+        return getName() + ": спасбросок " + roll + " (провал " + failedSavingThrows + "/3).";
+    }
+
     @Override
     public void takeTurn() {
-        if (isDefeated) {
+        if (isDefeated()) {
             return;
         }
         if (getCurrentHp() == 0) {
-            if (DiceUtils.rollD20() >= 10) {
-                successfulSavingThrows++;
-                System.out.println("Успешный спасбросок. (" + successfulSavingThrows + " из 3)");
-            } else {
-                failedSavingThrows++;
-                System.out.println("Провальный спасбросок. (" + failedSavingThrows + " из 3)");
-            }
+            rollDeathSavingThrow();
+            return;
+        }
+        successfulSavingThrows = 0;
+        failedSavingThrows = 0;
+    }
 
-            if (successfulSavingThrows == 3) {
-                System.out.println(getName() + " стабилизировался и восстанавливает 1 HP");
-                setCurrentHp(1);
-            } else if (failedSavingThrows == 3) {
-                isDefeated = true;
-                System.out.println(getName() + " погиб.");
+    @Override
+    public int takeDamage(int damage, DamageType type) {
+        if (isDefeated()) {
+            throw new DeadCreatureException(getName());
+        }
+        if (damage < 0) {
+            throw new InvalidStatException("Значение урона не может быть отрицательным.");
+        }
+
+        if (getCurrentHp() == 0) {
+            if (damage > 0) {
+                failedSavingThrows++;
+                if (failedSavingThrows >= 3) {
+                    isDefeated = true;
+                }
             }
-        } else {
+            return 0;
+        }
+
+        return super.takeDamage(damage, type);
+    }
+
+    @Override
+    public int heal(int heal) {
+        int restored = super.heal(heal);
+        if (getCurrentHp() > 0) {
             successfulSavingThrows = 0;
             failedSavingThrows = 0;
-            System.out.println("Персонаж игрока " + getName() + " совершает атаку.");
+        }
+        return restored;
+    }
+
+    public void revive(int hp) {
+        if (hp < 1) {
+            throw new InvalidStatException("Количество здоровья при воскрешении должно быть >= 1.");
+        }
+        isDefeated = false;
+        successfulSavingThrows = 0;
+        failedSavingThrows = 0;
+        clearConditions();
+        setCurrentHp(hp);
+    }
+
+    public void revive() {
+        revive(1);
+    }
+
+    public void forceDefeat() {
+        setCurrentHp(0);
+        isDefeated = true;
+    }
+
+    public void addCoins(Coins amount) {
+        if (amount == null || amount.compareTo(Coins.ZERO) < 0) {
+            throw new InvalidStatException("Сумма пополнения не может быть отрицательной.");
+        }
+        wallet = wallet.plus(amount);
+    }
+
+    public void spendCoins(Coins amount) {
+        if (amount == null || amount.compareTo(Coins.ZERO) < 0) {
+            throw new InvalidStatException("Сумма списания не может быть отрицательной.");
+        }
+        if (wallet.compareTo(amount) < 0) {
+            throw new GameRuleException("Недостаточно монет в кошельке персонажа \"" + getName() + "\".");
+        }
+        wallet = wallet.minus(amount);
+    }
+
+    public void addXp(int amount) {
+        if (amount < 0) {
+            throw new InvalidStatException("Количество опыта не может быть отрицательным.");
+        }
+
+        xp += amount;
+        while (level < 20 && xp >= level * 300) {
+            xp -= level * 300;
+            levelUp();
         }
     }
 
     @Override
-    public String toString() {
-        return """
-                %s
-                 - Класс: %s
-                 - Уровень: %d
-                 - Характеристики:
-                %s""".formatted(super.toString(), characterClass, level, attributes);
+    public String describe() {
+        String status = "";
+        if (isDefeated()) {
+            status = ", Мертв";
+        } else if (getCurrentHp() == 0) {
+            status = ", Без сознания";
+        }
+
+        return "Персонаж игрока: " + getName() + " (" + characterClass + ", ур. " + level
+                + ", КЗ: " + getArmorClass() + ", HP: " + getCurrentHp() + "/" + getMaxHp() + status + ")";
     }
 
     @Override
@@ -165,59 +260,5 @@ public final class PlayerCharacter extends BaseCreature implements AutoCloseable
     @Override
     public int hashCode() {
         return Objects.hash(super.hashCode(), level, xp, characterClass, wallet);
-    }
-
-    public static void printCategory() {
-        System.out.println("Категория: Персонаж игрока");
-    }
-
-    @Override
-    public void takeDamage(int damage) {
-        if (isDefeated) {
-            throw new DeadCreatureException(getName());
-        }
-        if (getCurrentHp() == 0) {
-            if (damage < 0) {
-                throw new InvalidStatException("Значение урона не может быть отрицательным.");
-            }
-            failedSavingThrows++;
-            System.out.println(getName() + " получает урон и увеличивает количество провальных спасбросков ("
-                    + failedSavingThrows + "/3)");
-            if (failedSavingThrows == 3) {
-                isDefeated = true;
-                System.out.println(getName() + " погиб.");
-            }
-        } else {
-            super.takeDamage(damage);
-        }
-    }
-
-    public void addCoins(Coins amount) {
-        if (amount == null || amount.compareTo(new Coins()) < 0) {
-            throw new InvalidStatException("Сумма пополнения не может быть отрицательной.");
-        }
-        wallet = wallet.plus(amount);
-    }
-
-    public void spendCoins(Coins amount) {
-        if (amount == null || amount.compareTo(new Coins()) < 0) {
-            throw new InvalidStatException("Сумма списания не может быть отрицательной.");
-        }
-        if (wallet.compareTo(amount) < 0) {
-            throw new GameRuleException("Недостаточно монет в кошельке персонажа \"" + getName() + "\".");
-        }
-        wallet = wallet.minus(amount);
-    }
-
-    public void addXp(int amount) {
-        if (amount < 0) {
-            throw new InvalidStatException("Количество опыта не может быть отрицательным.");
-        }
-
-        xp += amount;
-        while (level < 20 && xp >= level * 300) {
-            xp -= level * 300;
-            levelUp();
-        }
     }
 }
