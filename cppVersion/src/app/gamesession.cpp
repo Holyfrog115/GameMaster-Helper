@@ -874,3 +874,107 @@ std::string GameSession::ClearPreparedEnemies()
     m_preparedEnemies.clear();
     return "Список подготовленных противников очищен (удалено: " + std::to_string(count) + ").";
 }
+
+std::shared_ptr<BaseCreature> GameSession::ResolveAnyTarget(const std::string& target) const
+{
+    if (m_tracker.IsActive())
+    {
+        return ResolveTarget(target);
+    }
+
+    bool isNumber =
+        !target.empty() && std::ranges::all_of(target, [](unsigned char ch) { return std::isdigit(ch) != 0; });
+    if (isNumber)
+    {
+        throw GameRuleException(
+            "Вне боя указывайте имя цели (номера участников доступны во время боя из команды status).");
+    }
+
+    std::string targetLower = LowerString(target);
+    for (const auto& hero : m_party.GetMembers())
+    {
+        if (hero != nullptr && LowerString(hero->GetName()) == targetLower)
+        {
+            return hero;
+        }
+    }
+    for (const auto& enemy : m_preparedEnemies)
+    {
+        if (enemy != nullptr && LowerString(enemy->GetName()) == targetLower)
+        {
+            return enemy;
+        }
+    }
+
+    throw GameRuleException("Цель \"" + target + "\" не найдена в отряде или среди подготовленных противников.");
+}
+
+std::string GameSession::ApplyDirectDamage(const std::string& targetName, int amount, DamageType damageType)
+{
+    auto target      = ResolveAnyTarget(targetName);
+    auto* heroTarget = dynamic_cast<PlayerCharacter*>(target.get());
+    bool wasAtZero   = (amount > 0 && heroTarget != nullptr && heroTarget->GetCurrentHp() == 0);
+    int actualDamage = target->TakeDamage(amount, damageType);
+
+    std::ostringstream oss;
+    if (wasAtZero && heroTarget != nullptr)
+    {
+        oss << "Ведущий наносит урон по персонажу без сознания " << heroTarget->GetName()
+            << " (провалов спасбросков от смерти: " << heroTarget->GetFailedSavingThrows() << "/3"
+            << (heroTarget->IsDefeated() ? ", персонаж погиб" : "") << ").";
+    }
+    else
+    {
+        oss << "Ведущий наносит " << actualDamage << " ед. урона (" << DamageTypeToString(damageType)
+            << ", базовый: " << amount << ") цели " << target->GetName() << " (HP: " << target->GetCurrentHp() << "/"
+            << target->GetMaxHp() << ").";
+    }
+
+    if (m_tracker.IsActive())
+    {
+        m_tracker.LogEvent(oss.str());
+
+        if (auto* enemyTarget = dynamic_cast<EnemyCreature*>(target.get()))
+        {
+            if (enemyTarget->IsDefeated())
+            {
+                Reward loot = m_lootGenerator.GenerateLoot(*enemyTarget);
+                m_pendingRewards.push_back(loot);
+                m_tracker.RemoveDefeated();
+                oss << "\n" << enemyTarget->GetName() << " повержен и удален из трекера ходов!\n" << loot.Describe();
+            }
+        }
+
+        std::string outcome = EvaluateBattleOutcome();
+        if (!outcome.empty())
+        {
+            oss << outcome;
+        }
+    }
+    else if (auto* enemyTarget = dynamic_cast<EnemyCreature*>(target.get()))
+    {
+        if (enemyTarget->IsDefeated())
+        {
+            std::erase_if(m_preparedEnemies,
+                          [enemyTarget](const std::shared_ptr<EnemyCreature>& e) { return e.get() == enemyTarget; });
+            oss << "\n" << enemyTarget->GetName() << " погиб и удален из списка подготовки.";
+        }
+    }
+
+    return oss.str();
+}
+
+std::string GameSession::ApplyDirectHeal(const std::string& targetName, int amount)
+{
+    auto target  = ResolveAnyTarget(targetName);
+    int restored = target->Heal(amount);
+
+    std::string msg = "Ведущий исцеляет " + target->GetName() + " на " + std::to_string(restored) +
+                      " HP (текущее здоровье: " + std::to_string(target->GetCurrentHp()) + "/" +
+                      std::to_string(target->GetMaxHp()) + ").";
+    if (m_tracker.IsActive())
+    {
+        m_tracker.LogEvent(msg);
+    }
+    return msg;
+}

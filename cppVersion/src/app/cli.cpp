@@ -271,6 +271,31 @@ void CLI::RegisterCommands()
     m_commands["clearEnemies"] =
         CommandEntry{"clearEnemies", "Полностью очистить список подготовленных противников",
                      [this](const std::vector<std::string>&) { return m_session.ClearPreparedEnemies(); }};
+
+    m_commands["damage"] = CommandEntry{
+        "damage <номер_или_имя_цели> <урон> [тип_урона]",
+        "Нанести прямой урон цели от лица ведущего (в бою или вне боя)", [this](const std::vector<std::string>& args)
+        {
+            if (args.size() < 3)
+            {
+                throw InvalidStatException("Использование: damage <номер_или_имя_цели> <урон> [тип_урона]");
+            }
+            int amount         = std::stoi(args[2]);
+            DamageType dmgType = (args.size() >= 4) ? ParseDamageType(args[3]) : DamageType::Bludgeoning;
+            return m_session.ApplyDirectDamage(args[1], amount, dmgType);
+        }};
+
+    m_commands["heal"] =
+        CommandEntry{"heal <номер_или_имя_цели> <значение>", "Исцелить цель от лица ведущего (в бою или вне боя)",
+                     [this](const std::vector<std::string>& args)
+                     {
+                         if (args.size() < 3)
+                         {
+                             throw InvalidStatException("Использование: heal <номер_или_имя_цели> <значение>");
+                         }
+                         int amount = std::stoi(args[2]);
+                         return m_session.ApplyDirectHeal(args[1], amount);
+                     }};
 }
 
 void CLI::Run()

@@ -30,6 +30,7 @@ private:
     std::shared_ptr<BaseCreature> FindCombatant(const std::string& name) const;
     std::shared_ptr<BaseCreature> ResolveTarget(const std::string& target) const;
     std::string EvaluateBattleOutcome();
+    std::shared_ptr<BaseCreature> ResolveAnyTarget(const std::string& target) const;
 
 public:
     GameSession();
@@ -70,4 +71,7 @@ public:
     std::string EndBattle();
     std::string GetCombatLog() const;
     std::string GetBattleExtremes() const;
+    std::string ApplyDirectDamage(const std::string& targetName, int amount,
+                                  DamageType damageType = DamageType::Bludgeoning);
+    std::string ApplyDirectHeal(const std::string& targetName, int amount);
 };
