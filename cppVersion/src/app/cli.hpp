@@ -1,5 +1,6 @@
 #pragma once
 #include "app/gamesession.hpp"
+#include "common/utility.hpp"
 #include <functional>
 #include <map>
 #include <string>
@@ -18,8 +19,16 @@ public:
     };
 
 private:
+    struct CaseInsensitiveLess
+    {
+        bool operator()(const std::string& a, const std::string& b) const
+        {
+            return LowerString(a) < LowerString(b);
+        }
+    };
+
     GameSession& m_session;
-    std::map<std::string, CommandEntry> m_commands;
+    std::map<std::string, CommandEntry, CaseInsensitiveLess> m_commands;
     bool m_running = false;
 
     void RegisterCommands();
