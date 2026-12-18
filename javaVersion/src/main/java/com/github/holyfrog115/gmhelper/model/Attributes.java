@@ -3,6 +3,7 @@ package com.github.holyfrog115.gmhelper.model;
 import com.github.holyfrog115.gmhelper.exception.InvalidStatException;
 
 import java.util.Arrays;
+import java.util.Locale;
 import java.util.Objects;
 
 public class Attributes implements AutoCloseable {
@@ -93,15 +94,21 @@ public class Attributes implements AutoCloseable {
         scores[WIS] = validAttribute(wisdom);
     }
 
+    public int scoreToModifier(int score) {
+        return Math.floorDiv(score - 10, 2);
+    }
+
     public int calculateModifier(String attribute) {
-        attribute = attribute.toLowerCase();
-        return switch (attribute) {
-            case "str", "strength" -> (scores[STR] - 10) / 2;
-            case "dex", "dexterity" -> (scores[DEX] - 10) / 2;
-            case "con", "constitution" -> (scores[CON] - 10) / 2;
-            case "int", "intelligence" -> (scores[INT] - 10) / 2;
-            case "wis", "wisdom" -> (scores[WIS] - 10) / 2;
-            case "cha", "charisma" -> (scores[CHA] - 10) / 2;
+        if (attribute == null) {
+            return 0;
+        }
+        return switch (attribute.toLowerCase(Locale.ROOT)) {
+            case "str", "strength" -> scoreToModifier(scores[STR]);
+            case "dex", "dexterity" -> scoreToModifier(scores[DEX]);
+            case "con", "constitution" -> scoreToModifier(scores[CON]);
+            case "int", "intelligence" -> scoreToModifier(scores[INT]);
+            case "wis", "wisdom" -> scoreToModifier(scores[WIS]);
+            case "cha", "charisma" -> scoreToModifier(scores[CHA]);
             default -> 0;
         };
     }
