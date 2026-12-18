@@ -20,7 +20,7 @@ public class CLI {
     }
 
     private final GameSession session;
-    private final Map<String, CommandEntry> commands = new TreeMap<>();
+    private final Map<String, CommandEntry> commands = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private boolean running = false;
 
     public CLI(GameSession session) {
