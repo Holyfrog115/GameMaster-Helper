@@ -732,7 +732,7 @@ public class GameSession {
         }
 
         BaseCreature current = tracker.getCurrentActor();
-        if (current instanceof PlayerCharacter hero) {
+        if (current instanceof PlayerCharacter hero && hero.isUnconscious()) {
             turnInfo += "\nВнимание: " + hero.getName()
                     + " без сознания (0 HP). Выполните команду deathSave.";
         }

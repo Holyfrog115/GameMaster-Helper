@@ -6,7 +6,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Objects;
 
-public class Attributes implements AutoCloseable {
+public class Attributes {
     private static final int STR = 0;
     private static final int DEX = 1;
     private static final int CON = 2;
@@ -25,17 +25,10 @@ public class Attributes implements AutoCloseable {
                 validAttribute(wisdom),
                 validAttribute(charisma)
         };
-        System.out.println("Объект класса Attributes создан");
     }
 
     public Attributes(Attributes other) {
         this.scores = other.scores.clone();
-        System.out.println("Объект класса Attributes создан");
-    }
-
-    @Override
-    public void close() {
-        System.out.println("Ресурс объекта класса Attributes закрыт");
     }
 
     // get методы

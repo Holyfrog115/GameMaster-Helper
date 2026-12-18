@@ -191,6 +191,10 @@ public final class PlayerCharacter extends BaseCreature {
         setCurrentHp(hp);
     }
 
+    public boolean isUnconscious() {
+        return !isDefeated() && getCurrentHp() == 0;
+    }
+
     public void revive() {
         revive(1);
     }
