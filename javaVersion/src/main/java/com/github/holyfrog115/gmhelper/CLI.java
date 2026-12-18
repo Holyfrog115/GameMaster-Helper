@@ -260,6 +260,32 @@ public class CLI {
                     running = false;
                     return "Завершение работы помощника ведущего игры.";
                 }));
+
+        commands.put("damage", new CommandEntry(
+                "damage <номер_или_имя_цели> <урон> [тип_урона]",
+                "Нанести прямой урон цели от лица ведущего (в бою или вне боя)",
+                args -> {
+                    if (args.size() < 3) {
+                        throw new InvalidStatException(
+                                "Использование: damage <номер_или_имя_цели> <урон> [тип_урона]");
+                    }
+                    int amount = Integer.parseInt(args.get(2));
+                    DamageType dmgType = (args.size() >= 4)
+                            ? DamageType.parse(args.get(3))
+                            : DamageType.BLUDGEONING;
+                    return session.applyDirectDamage(args.get(1), amount, dmgType);
+                }));
+
+        commands.put("heal", new CommandEntry(
+                "heal <номер_или_имя_цели> <значение>",
+                "Исцелить цель от лица ведущего (в бою или вне боя)",
+                args -> {
+                    if (args.size() < 3) {
+                        throw new InvalidStatException("Использование: heal <номер_или_имя_цели> <значение>");
+                    }
+                    int amount = Integer.parseInt(args.get(2));
+                    return session.applyDirectHeal(args.get(1), amount);
+                }));
     }
 
     public void run() {

@@ -761,4 +761,89 @@ public class GameSession {
         return "Минимальное здоровье: " + lowest.describe() + "\n"
                 + "Максимальное здоровье: " + highest.describe();
     }
+
+    private BaseCreature resolveAnyTarget(String target) {
+        if (tracker.isActive()) {
+            return resolveTarget(target);
+        }
+
+        boolean isNumber = !target.isEmpty() && target.chars().allMatch(ch -> ch >= '0' && ch <= '9');
+        if (isNumber) {
+            throw new GameRuleException(
+                    "Вне боя указывайте имя цели (номера участников доступны во время боя из команды status).");
+        }
+
+        String targetLower = target.toLowerCase(Locale.ROOT);
+        for (PlayerCharacter hero : party.getMembers()) {
+            if (hero != null && hero.getName().toLowerCase(Locale.ROOT).equals(targetLower)) {
+                return hero;
+            }
+        }
+        for (EnemyCreature enemy : preparedEnemies) {
+            if (enemy != null && enemy.getName().toLowerCase(Locale.ROOT).equals(targetLower)) {
+                return enemy;
+            }
+        }
+
+        throw new GameRuleException(
+                "Цель \"" + target + "\" не найдена в отряде или среди подготовленных противников.");
+    }
+
+    public String applyDirectDamage(String targetName, int amount, DamageType damageType) {
+        DamageType effectiveType = (damageType != null) ? damageType : DamageType.BLUDGEONING;
+        BaseCreature target = resolveAnyTarget(targetName);
+        boolean wasAtZero = (amount > 0 && target instanceof PlayerCharacter hero && hero.getCurrentHp() == 0);
+
+        int actualDamage = target.takeDamage(amount, effectiveType);
+
+        StringBuilder sb = new StringBuilder();
+        if (wasAtZero && target instanceof PlayerCharacter hero) {
+            sb.append("Ведущий наносит урон по персонажу без сознания ")
+                    .append(hero.getName())
+                    .append(" (провалов спасбросков от смерти: ")
+                    .append(hero.getFailedSavingThrows()).append("/3")
+                    .append(hero.isDefeated() ? ", персонаж погиб" : "")
+                    .append(").");
+        } else {
+            sb.append("Ведущий наносит ").append(actualDamage).append(" ед. урона (")
+                    .append(effectiveType.getDisplayName()).append(", базовый: ").append(amount)
+                    .append(") цели ").append(target.getName())
+                    .append(" (HP: ").append(target.getCurrentHp()).append("/").append(target.getMaxHp()).append(").");
+        }
+
+        if (tracker.isActive()) {
+            tracker.logEvent(sb.toString());
+
+            if (target instanceof EnemyCreature enemyTarget && enemyTarget.isDefeated()) {
+                Reward loot = lootGenerator.generateLoot(enemyTarget);
+                pendingRewards.add(loot);
+                tracker.removeDefeated();
+                sb.append("\n").append(enemyTarget.getName())
+                        .append(" повержен и удален из трекера ходов!\n")
+                        .append(loot.describe());
+            }
+
+            String outcome = evaluateBattleOutcome();
+            if (!outcome.isEmpty()) {
+                sb.append(outcome);
+            }
+        } else if (target instanceof EnemyCreature enemyTarget && enemyTarget.isDefeated()) {
+            preparedEnemies.remove(enemyTarget);
+            sb.append("\n").append(enemyTarget.getName()).append(" погиб и удален из списка подготовки.");
+        }
+
+        return sb.toString();
+    }
+
+    public String applyDirectHeal(String targetName, int amount) {
+        BaseCreature target = resolveAnyTarget(targetName);
+        int restored = target.heal(amount);
+
+        String msg = "Ведущий исцеляет " + target.getName() + " на " + restored
+                + " HP (текущее здоровье: " + target.getCurrentHp() + "/" + target.getMaxHp() + ").";
+        if (tracker.isActive()) {
+            tracker.logEvent(msg);
+        }
+        return msg;
+    }
 }
