@@ -43,6 +43,11 @@ public:
         return m_members.size();
     }
 
+    void Clear()
+    {
+        m_members.clear();
+    }
+
     Party Clone() const;
 
     std::vector<std::shared_ptr<PlayerCharacter>> GetAliveMembers() const;

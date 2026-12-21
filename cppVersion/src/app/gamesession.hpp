@@ -44,6 +44,7 @@ public:
                         int armorClass, int str = 12, int dex = 12, int con = 12, int intel = 10, int wis = 10,
                         int cha = 10);
     std::string RemoveHero(const std::string& name);
+    std::string ClearParty();
     std::string ReviveHero(const std::string& name, int hp = 1);
     std::string ReviveAll(int hp = 1);
     std::string GetPartySummary() const;

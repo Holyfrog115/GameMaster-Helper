@@ -1055,3 +1055,19 @@ std::string GameSession::RegisterBestiaryEnemy(const std::string& key, const std
 
     return "В бестиарий добавлен новый шаблон [" + normalizedKey + "]: " + desc;
 }
+
+std::string GameSession::ClearParty()
+{
+    if (m_tracker.IsActive())
+    {
+        throw GameRuleException("Нельзя очищать отряд во время активного боя.");
+    }
+    if (m_party.IsEmpty())
+    {
+        return "Отряд \"" + m_party.GetName() + "\" и так пуст.";
+    }
+
+    std::size_t count = m_party.Size();
+    m_party.Clear();
+    return "Отряд \"" + m_party.GetName() + "\" очищен (удалено персонажей: " + std::to_string(count) + ").";
+}

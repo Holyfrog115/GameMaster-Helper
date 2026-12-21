@@ -98,7 +98,7 @@ std::string CLI::FormatHelp() const
     std::ostringstream oss;
     oss << ui::Bold << "Доступные команды ведущего игры:" << ui::Reset;
 
-    printGroup(oss, "Отряд", {"loadDemo", "createParty", "addHero", "removeHero", "party", "revive"});
+    printGroup(oss, "Отряд", {"loadDemo", "createParty", "addHero", "removeHero", "clearParty", "party", "revive"});
     printGroup(oss, "Подготовка боя",
                {"bestiary", "generateEncounter", "simulate", "enemies", "addEnemy", "addCustomEnemy", "removeEnemy",
                 "clearEnemies"});
@@ -166,6 +166,9 @@ void CLI::RegisterCommands()
                          }
                          return m_session.RemoveHero(args[1]);
                      }};
+
+    m_commands["clearParty"] = CommandEntry{"clearParty", "Полностью очистить состав текущего отряда игроков",
+                                            [this](const std::vector<std::string>&) { return m_session.ClearParty(); }};
 
     m_commands["party"] = CommandEntry{"party", "Показать состав и состояние отряда",
                                        [this](const std::vector<std::string>&) { return m_session.GetPartySummary(); }};
@@ -359,6 +362,9 @@ void CLI::RegisterCommands()
     RegisterAlias("eb", "endBattle");
     RegisterAlias("ge", "generateEncounter");
     RegisterAlias("p", "party");
+    RegisterAlias("cp", "clearParty");
+    RegisterAlias("ce", "clearEnemies");
+    RegisterAlias("b", "bestiary");
     RegisterAlias("e", "enemies");
     RegisterAlias("q", "exit");
 }
