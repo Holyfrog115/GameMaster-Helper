@@ -5,35 +5,36 @@ import com.github.holyfrog115.gmhelper.exception.InvalidStatException;
 
 import java.util.Objects;
 
-public class EnemyCreature extends BaseCreature implements Lootable {
+public class EnemyCreature extends BaseCreature {
     private double challengeRating;
     private int xpReward;
     private String type;
 
     public EnemyCreature(int str, int dex, int con, int intelligence, int wis, int cha, String name,
-                         int maxHp, double challengeRating, int xpReward, String type) {
-        super(name, maxHp, str, dex, con, intelligence, wis, cha);
-        this.type = type;
-
+                         int maxHp, double challengeRating, int xpReward, String type, int armorClass) {
+        super(name, maxHp, str, dex, con, intelligence, wis, cha, armorClass);
         if (challengeRating < 0) {
             throw new InvalidStatException("Уровень опасности существа не может быть < 0.");
         }
-        this.challengeRating = challengeRating;
-
         if (xpReward < 0) {
             throw new InvalidStatException("Количество опыта за победу над существом не может быть < 0.");
         }
+        this.challengeRating = challengeRating;
         this.xpReward = xpReward;
+        this.type = type;
+    }
 
-        System.out.println("EnemyCreature() -> Объект создан");
+    public EnemyCreature(int str, int dex, int con, int intelligence, int wis, int cha, String name,
+                         int maxHp, double challengeRating, int xpReward, String type) {
+        this(str, dex, con, intelligence, wis, cha, name, maxHp, challengeRating, xpReward, type, 10);
     }
 
     public EnemyCreature() {
-        this(10, 10, 10, 10, 10, 10, "", 1, 0, 0, "");
+        this(10, 10, 10, 10, 10, 10, "", 1, 0, 0, "", 10);
     }
 
     public EnemyCreature(EnemyCreature other) {
-        super(other); // Поверхностное копирование ссылки attributes в BaseCreature
+        super(other);
         this.challengeRating = other.challengeRating;
         this.xpReward = other.xpReward;
         this.type = other.type;
@@ -44,8 +45,17 @@ public class EnemyCreature extends BaseCreature implements Lootable {
         return new EnemyCreature(this);
     }
 
+    @Override
+    public int getProficiencyBonus() {
+        return (challengeRating < 5.0) ? 2 : 2 + (int) (challengeRating - 1.0) / 4;
+    }
+
     public double getChallengeRating() {
         return challengeRating;
+    }
+
+    public int getXpReward() {
+        return xpReward;
     }
 
     public String getType() {
@@ -71,60 +81,30 @@ public class EnemyCreature extends BaseCreature implements Lootable {
     }
 
     @Override
-    public String toString() {
-        String displayName = getName();
-        if (displayName.length() > 64) {
-            displayName = displayName.substring(0, 64) + "...";
-        }
-        return """
-             - Существо: %s
-             - Максимальное здоровье: %d
-             - Текущее здоровье: %d
-             - Тип существа: %s
-             - Уровень опасности: %s
-             - Награда за победу: %d опыта
-             - Характеристики:
-            %s""".formatted(
-                displayName,
-                getMaxHp(),
-                getCurrentHp(),
-                type,
-                challengeRating,
-                xpReward,
-                attributes
-        );
-    }
-
-    @Override
     public void takeTurn() {
         if (getCurrentHp() == 0) {
             isDefeated = true;
-            System.out.println(getName() + " погиб.");
-            // Награда за победу над врагом добавляется в результаты битвы в трекере ходов
-            // После чего существо удаляется из трекера
-        } else {
-            // Совершает ход
-            System.out.println(getName() + " совершает атаку.");
         }
     }
 
     @Override
-    public int getXpReward() {
-        return xpReward;
+    public int takeDamage(int damage, DamageType type) {
+        if (isDefeated()) {
+            throw new DeadCreatureException(getName());
+        }
+        int actual = super.takeDamage(damage, type);
+        if (getCurrentHp() == 0) {
+            isDefeated = true;
+        }
+        return actual;
     }
 
     @Override
-    public int getGoldReward() {
-        return (int) (challengeRating * 20);
-    }
-
-    @Override
-    public String getLootDescription() {
-        return """
-                 Награды за победу над %s:
-                 - %d золота
-                 - %d опыта
-                """.formatted(getName(), getGoldReward(), getXpReward());
+    public String describe() {
+        return "Вражеское существо: " + getName() + " (" + type + ", CR: " + challengeRating
+                + ", КЗ: " + getArmorClass() + ", XP: " + xpReward
+                + ", HP: " + getCurrentHp() + "/" + getMaxHp()
+                + (isDefeated() ? ", Мертв" : "") + ")";
     }
 
     @Override
@@ -144,17 +124,5 @@ public class EnemyCreature extends BaseCreature implements Lootable {
     @Override
     public int hashCode() {
         return Objects.hash(super.hashCode(), challengeRating, xpReward, type);
-    }
-
-    @Override
-    public void takeDamage(int damage) {
-        if (isDefeated) {
-            throw new DeadCreatureException(getName());
-        }
-        super.takeDamage(damage);
-        if (getCurrentHp() == 0) {
-            isDefeated = true;
-            System.out.println(getName() + " погиб.");
-        }
     }
 }

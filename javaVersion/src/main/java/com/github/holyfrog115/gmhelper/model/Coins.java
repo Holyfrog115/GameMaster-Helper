@@ -1,9 +1,10 @@
 package com.github.holyfrog115.gmhelper.model;
 
 import com.github.holyfrog115.gmhelper.exception.InvalidStatException;
-import java.util.Objects;
 
 public class Coins implements Comparable<Coins> {
+    public static final Coins ZERO = new Coins(0, 0, 0);
+
     private final long copper;
 
     public Coins() {
@@ -22,7 +23,7 @@ public class Coins implements Comparable<Coins> {
         this.copper = gold * 100 + silver * 10 + copper;
     }
 
-    long getTotalCopper() {
+    public long getTotalCopper() {
         return copper;
     }
 
