@@ -20,7 +20,7 @@
 
 ### C++ Версия
 
-`g++ ./cppVersion/*.cpp -o ./cppVersion/app -std=c++20 && ./cppVersion/app`
+`g++ -std=c++20 -I./cppVersion/src ./cppVersion/src/main.cpp ./cppVersion/src/{common,model,engine,app}/*.cpp -o ./cppVersion/app && ./cppVersion/app`
 
 ### Java Версия
 
