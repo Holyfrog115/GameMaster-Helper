@@ -37,10 +37,21 @@ Party Party::Clone() const
 
 void Party::AddCharacter(std::shared_ptr<PlayerCharacter> character)
 {
-    if (character != nullptr && std::find(m_members.begin(), m_members.end(), character) == m_members.end())
+    if (character == nullptr)
     {
-        m_members.push_back(std::move(character));
+        return;
     }
+    if (std::ranges::find(m_members, character) != m_members.end())
+    {
+        return;
+    }
+    if (m_members.size() >= MAX_MEMBERS)
+    {
+        throw GameRuleException("Невозможно добавить персонажа: в отряде не может быть больше " +
+                                std::to_string(MAX_MEMBERS) + " участников.");
+    }
+
+    m_members.push_back(std::move(character));
 }
 
 void Party::AddCharacter(const std::vector<std::shared_ptr<PlayerCharacter>>& characters)

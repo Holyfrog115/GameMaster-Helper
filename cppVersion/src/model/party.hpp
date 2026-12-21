@@ -12,6 +12,8 @@ private:
     std::vector<std::shared_ptr<PlayerCharacter>> m_members;
 
 public:
+    static constexpr std::size_t MAX_MEMBERS = 10;
+
     Party() = default;
     explicit Party(std::string name);
     explicit Party(std::shared_ptr<PlayerCharacter> character);
@@ -36,6 +38,11 @@ public:
     bool IsEmpty() const
     {
         return m_members.empty();
+    }
+
+    bool IsFull() const
+    {
+        return m_members.size() >= MAX_MEMBERS;
     }
 
     std::size_t Size() const
