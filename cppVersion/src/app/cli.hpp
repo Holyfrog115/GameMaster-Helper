@@ -36,6 +36,17 @@ private:
     static std::vector<std::string> Tokenize(const std::string& line);
     std::string FormatHelp() const;
     void RegisterAlias(const std::string& alias, const std::string& target);
+    static std::string Trim(const std::string& text);
+    static bool IsCancelCommand(const std::string& text);
+    static std::optional<std::string> PromptString(const std::string& label, const std::string& defaultValue = "",
+                                                   bool allowEmpty = false);
+    static std::optional<int> PromptInt(const std::string& label, std::optional<int> defaultValue, int minVal,
+                                        int maxVal);
+    static std::optional<double> PromptDouble(const std::string& label, std::optional<double> defaultValue,
+                                              double minVal, double maxVal);
+
+    std::string RunAddHeroDialog();
+    std::string RunAddEnemyDialog();
 
 public:
     explicit CLI(GameSession& session);

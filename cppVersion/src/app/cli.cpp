@@ -5,6 +5,7 @@
 #include "engine/encountergenerator.hpp"
 #include "model/damagetype.hpp"
 #include <iostream>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -129,27 +130,32 @@ void CLI::RegisterCommands()
                          return m_session.CreateParty(args[1]);
                      }};
 
-    m_commands["addHero"] = CommandEntry{
-        "addHero <имя> <класс> <уровень> <максHP> [КЗ] [СИЛ ЛОВ ТЕЛ ИНТ МУД ХАР]", "Добавить персонажа игрока в отряд",
-        [this](const std::vector<std::string>& args)
-        {
-            if (args.size() < 5)
-            {
-                throw InvalidStatException(
-                    "Использование: addHero <имя> <класс> <уровень> <максHP> [КЗ] [СИЛ ЛОВ ТЕЛ ИНТ МУД ХАР]");
-            }
-            int level = std::stoi(args[3]);
-            int maxHp = std::stoi(args[4]);
-            int ac    = (args.size() >= 6) ? std::stoi(args[5]) : 12;
+    m_commands["addHero"] =
+        CommandEntry{"addHero <имя> <класс> <уровень> <максHP> [КЗ] [СИЛ ЛОВ ТЕЛ ИНТ МУД ХАР]",
+                     "Добавить персонажа игрока в отряд (без аргументов - пошаговый диалог)",
+                     [this](const std::vector<std::string>& args)
+                     {
+                         if (args.size() == 1)
+                         {
+                             return RunAddHeroDialog();
+                         }
+                         if (args.size() < 5)
+                         {
+                             throw InvalidStatException("Использование: addHero (диалог) или addHero <имя> <класс> "
+                                                        "<уровень> <максHP> [КЗ] [СИЛ ЛОВ ТЕЛ ИНТ МУД ХАР]");
+                         }
+                         int level = std::stoi(args[3]);
+                         int maxHp = std::stoi(args[4]);
+                         int ac    = (args.size() >= 6) ? std::stoi(args[5]) : 12;
 
-            if (args.size() >= 12)
-            {
-                return m_session.AddHero(args[1], args[2], level, maxHp, ac, std::stoi(args[6]), std::stoi(args[7]),
-                                         std::stoi(args[8]), std::stoi(args[9]), std::stoi(args[10]),
-                                         std::stoi(args[11]));
-            }
-            return m_session.AddHero(args[1], args[2], level, maxHp, ac);
-        }};
+                         if (args.size() >= 12)
+                         {
+                             return m_session.AddHero(args[1], args[2], level, maxHp, ac, std::stoi(args[6]),
+                                                      std::stoi(args[7]), std::stoi(args[8]), std::stoi(args[9]),
+                                                      std::stoi(args[10]), std::stoi(args[11]));
+                         }
+                         return m_session.AddHero(args[1], args[2], level, maxHp, ac);
+                     }};
 
     m_commands["removeHero"] =
         CommandEntry{"removeHero <имя>", "Удалить персонажа из отряда", [this](const std::vector<std::string>& args)
@@ -184,19 +190,19 @@ void CLI::RegisterCommands()
         CommandEntry{"simulate", "Повторно запустить симуляцию боя для текущего состава противников",
                      [this](const std::vector<std::string>&) { return m_session.SimulateEncounter(); }};
 
-    m_commands["addEnemy"] =
-        CommandEntry{"addEnemy <ключ_бестиария> [имя] [инициатива]",
-                     "Добавить противника из бестиария в подготовку или как подкрепление в активный бой",
-                     [this](const std::vector<std::string>& args)
-                     {
-                         if (args.size() < 2)
-                         {
-                             throw InvalidStatException("Использование: addEnemy <ключ_бестиария> [имя] [инициатива]");
-                         }
-                         std::string customName = (args.size() >= 3) ? args[2] : "";
-                         int customInit         = (args.size() >= 4) ? std::stoi(args[3]) : -1;
-                         return m_session.AddEnemyFromBestiary(LowerString(args[1]), customName, customInit);
-                     }};
+    m_commands["addEnemy"] = CommandEntry{
+        "addEnemy [ключ_бестиария] [имя] [инициатива]",
+        "Без аргументов — создать врага в бестиарии (диалог); с ключом - добавить врага из бестиария в бой",
+        [this](const std::vector<std::string>& args)
+        {
+            if (args.size() == 1)
+            {
+                return RunAddEnemyDialog();
+            }
+            std::string customName = (args.size() >= 3) ? args[2] : "";
+            int customInit         = (args.size() >= 4) ? std::stoi(args[3]) : -1;
+            return m_session.AddEnemyFromBestiary(LowerString(args[1]), customName, customInit);
+        }};
 
     m_commands["startBattle"] = CommandEntry{"startBattle [название_битвы]", "Начать пошаговое боевое столкновение",
                                              [this](const std::vector<std::string>& args)
@@ -426,4 +432,366 @@ void CLI::Run()
             std::cout << "[Ошибка] " << ex.what() << "\n\n";
         }
     }
+}
+
+std::string CLI::Trim(const std::string& text)
+{
+    std::size_t start = text.find_first_not_of(" \t\r\n");
+    if (start == std::string::npos)
+    {
+        return "";
+    }
+    std::size_t end = text.find_last_not_of(" \t\r\n");
+    return text.substr(start, end - start + 1);
+}
+
+bool CLI::IsCancelCommand(const std::string& text)
+{
+    std::string lowered = LowerString(text);
+    return lowered == "отмена" || lowered == "cancel";
+}
+
+std::optional<std::string> CLI::PromptString(const std::string& label, const std::string& defaultValue, bool allowEmpty)
+{
+    while (true)
+    {
+        std::cout << "  " << label;
+        if (!defaultValue.empty())
+        {
+            std::cout << ui::Dim << " [по умолчанию: " << defaultValue << "]" << ui::Reset;
+        }
+        else if (allowEmpty)
+        {
+            std::cout << ui::Dim << " [Enter - пропустить]" << ui::Reset;
+        }
+        std::cout << ": ";
+
+        std::string line;
+        if (!std::getline(std::cin, line))
+        {
+            return std::nullopt;
+        }
+
+        std::string value = Trim(line);
+        if (IsCancelCommand(value))
+        {
+            return std::nullopt;
+        }
+        if (value.empty())
+        {
+            if (!defaultValue.empty())
+            {
+                return defaultValue;
+            }
+            if (allowEmpty)
+            {
+                return "";
+            }
+            std::cout << ui::Red << "  Поле не может быть пустым." << ui::Reset << "\n";
+            continue;
+        }
+        return value;
+    }
+}
+
+std::optional<int> CLI::PromptInt(const std::string& label, std::optional<int> defaultValue, int minVal, int maxVal)
+{
+    while (true)
+    {
+        std::cout << "  " << label;
+        if (defaultValue.has_value())
+        {
+            std::cout << ui::Dim << " [по умолчанию: " << *defaultValue << "]" << ui::Reset;
+        }
+        std::cout << ": ";
+
+        std::string line;
+        if (!std::getline(std::cin, line))
+        {
+            return std::nullopt;
+        }
+
+        std::string value = Trim(line);
+        if (IsCancelCommand(value))
+        {
+            return std::nullopt;
+        }
+        if (value.empty() && defaultValue.has_value())
+        {
+            return *defaultValue;
+        }
+
+        try
+        {
+            std::size_t pos = 0;
+            int parsed      = std::stoi(value, &pos);
+            if (pos != value.size())
+            {
+                throw std::invalid_argument("trailing");
+            }
+            if (parsed < minVal || parsed > maxVal)
+            {
+                std::cout << ui::Red << "  Введите число от " << minVal << " до " << maxVal << "." << ui::Reset << "\n";
+                continue;
+            }
+            return parsed;
+        }
+        catch (const std::exception&)
+        {
+            std::cout << ui::Red << "  Ожидалось целое число." << ui::Reset << "\n";
+        }
+    }
+}
+
+std::optional<double> CLI::PromptDouble(const std::string& label, std::optional<double> defaultValue, double minVal,
+                                        double maxVal)
+{
+    while (true)
+    {
+        std::cout << "  " << label;
+        if (defaultValue.has_value())
+        {
+            std::cout << ui::Dim << " [по умолчанию: " << *defaultValue << "]" << ui::Reset;
+        }
+        std::cout << ": ";
+
+        std::string line;
+        if (!std::getline(std::cin, line))
+        {
+            return std::nullopt;
+        }
+
+        std::string value = Trim(line);
+        if (IsCancelCommand(value))
+        {
+            return std::nullopt;
+        }
+        if (value.empty() && defaultValue.has_value())
+        {
+            return *defaultValue;
+        }
+
+        try
+        {
+            std::size_t pos = 0;
+            double parsed   = std::stod(value, &pos);
+            if (pos != value.size())
+            {
+                throw std::invalid_argument("trailing");
+            }
+            if (parsed < minVal || parsed > maxVal)
+            {
+                std::cout << ui::Red << "  Введите число от " << minVal << " до " << maxVal << "." << ui::Reset << "\n";
+                continue;
+            }
+            return parsed;
+        }
+        catch (const std::exception&)
+        {
+            std::cout << ui::Red << "  Ожидалось число (например, 0.5 или 2)." << ui::Reset << "\n";
+        }
+    }
+}
+
+std::string CLI::RunAddHeroDialog()
+{
+    if (m_session.IsBattleActive())
+    {
+        throw GameRuleException("Нельзя изменять состав отряда во время активного боя.");
+    }
+
+    std::cout << ui::Bold << ui::Cyan << "\n=== Создание персонажа игрока ===" << ui::Reset << ui::Dim
+              << " (введите \"отмена\" для выхода)\n"
+              << ui::Reset;
+
+    auto name = PromptString("Имя персонажа");
+    if (!name)
+    {
+        return "Создание персонажа отменено.";
+    }
+
+    auto heroClass = PromptString("Класс (Воин / Варвар / Жрец / Маг / Плут)", "Воин");
+    if (!heroClass)
+    {
+        return "Создание персонажа отменено.";
+    }
+
+    auto level = PromptInt("Уровень (1–20)", 1, 1, 20);
+    if (!level)
+    {
+        return "Создание персонажа отменено.";
+    }
+
+    auto maxHp = PromptInt("Максимальное здоровье (HP)", 12, 1, 999);
+    if (!maxHp)
+    {
+        return "Создание персонажа отменено.";
+    }
+
+    auto ac = PromptInt("Класс защиты (КЗ)", 12, 1, 30);
+    if (!ac)
+    {
+        return "Создание персонажа отменено.";
+    }
+
+    auto customStats = PromptString("Задать характеристики вручную? (y/n)", "n");
+    if (!customStats)
+    {
+        return "Создание персонажа отменено.";
+    }
+
+    std::string ans = LowerString(*customStats);
+    if (ans == "д" || ans == "да" || ans == "y" || ans == "yes")
+    {
+        auto str   = PromptInt("Сила (СИЛ, 1–20)", 12, 1, 20);
+        auto dex   = str ? PromptInt("Ловкость (ЛОВ, 1–20)", 12, 1, 20) : std::nullopt;
+        auto con   = dex ? PromptInt("Телосложение (ТЕЛ, 1–20)", 12, 1, 20) : std::nullopt;
+        auto intel = con ? PromptInt("Интеллект (ИНТ, 1–20)", 10, 1, 20) : std::nullopt;
+        auto wis   = intel ? PromptInt("Мудрость (МУД, 1–20)", 10, 1, 20) : std::nullopt;
+        auto cha   = wis ? PromptInt("Харизма (ХАР, 1–20)", 10, 1, 20) : std::nullopt;
+
+        if (!cha)
+        {
+            return "Создание персонажа отменено.";
+        }
+        return m_session.AddHero(*name, *heroClass, *level, *maxHp, *ac, *str, *dex, *con, *intel, *wis, *cha);
+    }
+
+    return m_session.AddHero(*name, *heroClass, *level, *maxHp, *ac);
+}
+
+std::string CLI::RunAddEnemyDialog()
+{
+    std::cout << ui::Bold << ui::Cyan << "\n=== Создание противника и добавление в бестиарий ===" << ui::Reset
+              << ui::Dim << " (введите \"отмена\" для выхода)\n"
+              << ui::Reset;
+
+    std::string key;
+    while (true)
+    {
+        auto inputKey = PromptString("Ключ для бестиария (латиницей, например, dark_knight)");
+        if (!inputKey)
+        {
+            return "Создание противника отменено.";
+        }
+        std::string normalized = LowerString(*inputKey);
+        if (m_session.HasBestiaryKey(normalized))
+        {
+            std::cout << ui::Red << "  Ключ \"" << normalized << "\" уже занят. Выберите другой." << ui::Reset << "\n";
+            continue;
+        }
+        key = normalized;
+        break;
+    }
+
+    auto name = PromptString("Название существа (например, Темный рыцарь)");
+    if (!name)
+    {
+        return "Создание противника отменено.";
+    }
+
+    auto type  = PromptString("Тип существа (Гуманоид / Нежить / Зверь / Монстр / ...)", "Монстр");
+    auto maxHp = type ? PromptInt("Максимальное здоровье (HP)", 25, 1, 2000) : std::nullopt;
+    auto ac    = maxHp ? PromptInt("Класс защиты (КЗ)", 13, 1, 30) : std::nullopt;
+    auto cr    = ac ? PromptDouble("Уровень опасности (CR)", 1.0, 0.0, 30.0) : std::nullopt;
+    auto xp    = cr ? PromptInt("Награда в опыте (XP)", 200, 0, 100000) : std::nullopt;
+    if (!xp)
+    {
+        return "Создание противника отменено.";
+    }
+
+    auto attackName = PromptString("Название основной атаки", "Удар");
+    if (!attackName)
+    {
+        return "Создание противника отменено.";
+    }
+
+    std::string attackDice;
+    while (true)
+    {
+        auto inputDice = PromptString("Кости урона (например, 1d8 или 2d6+3)", "1d8");
+        if (!inputDice)
+        {
+            return "Создание противника отменено.";
+        }
+        try
+        {
+            RollDiceFormula(*inputDice);
+            attackDice = *inputDice;
+            break;
+        }
+        catch (const InvalidStatException& ex)
+        {
+            std::cout << ui::Red << "  " << ex.what() << ui::Reset << "\n";
+        }
+    }
+
+    DamageType dmgType = DamageType::Slashing;
+    while (true)
+    {
+        auto rawType = PromptString("Тип урона (рубящий / колющий / дробящий / огонь / холод / ...)", "рубящий");
+        if (!rawType)
+        {
+            return "Создание противника отменено.";
+        }
+        try
+        {
+            dmgType = ParseDamageType(*rawType);
+            break;
+        }
+        catch (const InvalidStatException& ex)
+        {
+            std::cout << ui::Red << "  " << ex.what() << ui::Reset << "\n";
+        }
+    }
+
+    auto attackStat = PromptString("Характеристика атаки (str / dex / con / int / wis / cha)", "str");
+    if (!attackStat)
+    {
+        return "Создание противника отменено.";
+    }
+
+    int str = 10, dex = 10, con = 10, intel = 10, wis = 10, cha = 10;
+    auto customStats = PromptString("Задать характеристики вручную? (y/n)", "n");
+    if (!customStats)
+    {
+        return "Создание противника отменено.";
+    }
+
+    std::string statsAns = LowerString(*customStats);
+    if (statsAns == "д" || statsAns == "да" || statsAns == "y" || statsAns == "yes")
+    {
+        auto s = PromptInt("Сила (СИЛ, 1–20)", 10, 1, 20);
+        auto d = s ? PromptInt("Ловкость (ЛОВ, 1–20)", 10, 1, 20) : std::nullopt;
+        auto c = d ? PromptInt("Телосложение (ТЕЛ, 1–20)", 10, 1, 20) : std::nullopt;
+        auto i = c ? PromptInt("Интеллект (ИНТ, 1–20)", 10, 1, 20) : std::nullopt;
+        auto w = i ? PromptInt("Мудрость (МУД, 1–20)", 10, 1, 20) : std::nullopt;
+        auto h = w ? PromptInt("Харизма (ХАР, 1–20)", 10, 1, 20) : std::nullopt;
+        if (!h)
+        {
+            return "Создание противника отменено.";
+        }
+        str   = *s;
+        dex   = *d;
+        con   = *c;
+        intel = *i;
+        wis   = *w;
+        cha   = *h;
+    }
+
+    std::string result =
+        m_session.RegisterBestiaryEnemy(key, *name, *type, *maxHp, *ac, *cr, *xp, *attackName, attackDice, dmgType,
+                                        LowerString(*attackStat), str, dex, con, intel, wis, cha);
+
+    auto spawnNow = PromptString("Добавить этого противника сразу в текущее столкновение? (y/n)", "n");
+    if (spawnNow)
+    {
+        std::string spawnAns = LowerString(*spawnNow);
+        if (spawnAns == "д" || spawnAns == "да" || spawnAns == "y" || spawnAns == "yes")
+        {
+            result += "\n" + m_session.AddEnemyFromBestiary(key);
+        }
+    }
+
+    return result;
 }

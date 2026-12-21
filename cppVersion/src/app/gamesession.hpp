@@ -34,6 +34,8 @@ private:
 
 public:
     GameSession();
+    bool IsBattleActive() const;
+    bool HasBestiaryKey(const std::string& key) const;
 
     // Подготовка отряда и бестиария
     std::string LoadDemoPreset();
@@ -55,6 +57,11 @@ public:
     std::string AddCustomEnemy(const std::string& name, int maxHp, int armorClass, double cr, int xpReward,
                                const std::string& type = "Монстр", const std::string& attackDice = "1d8",
                                DamageType damageType = DamageType::Slashing, int customInitiative = -1);
+    std::string RegisterBestiaryEnemy(const std::string& key, const std::string& name, const std::string& type,
+                                      int maxHp, int armorClass, double cr, int xpReward, const std::string& attackName,
+                                      const std::string& attackDice, DamageType damageType,
+                                      const std::string& attackStat = "str", int str = 12, int dex = 12, int con = 12,
+                                      int intel = 10, int wis = 10, int cha = 10);
     std::string RemovePreparedEnemy(const std::string& name);
     std::string ClearPreparedEnemies();
     std::string GetPreparedEnemiesSummary() const;

@@ -1007,3 +1007,46 @@ std::string GameSession::GetPrompt() const
     std::string name = actor ? actor->GetName() : "?";
     return std::string{ui::Cyan} + "[Р" + std::to_string(m_tracker.GetRound()) + " | " + name + "] " + ui::Reset + "> ";
 }
+
+bool GameSession::IsBattleActive() const
+{
+    return m_tracker.IsActive();
+}
+
+bool GameSession::HasBestiaryKey(const std::string& key) const
+{
+    return m_bestiary.Contains(LowerString(key));
+}
+
+std::string GameSession::RegisterBestiaryEnemy(const std::string& key, const std::string& name, const std::string& type,
+                                               int maxHp, int armorClass, double cr, int xpReward,
+                                               const std::string& attackName, const std::string& attackDice,
+                                               DamageType damageType, const std::string& attackStat, int str, int dex,
+                                               int con, int intel, int wis, int cha)
+{
+    std::string normalizedKey = LowerString(key);
+    if (normalizedKey.empty())
+    {
+        throw InvalidStatException("Ключ шаблона не может быть пустым.");
+    }
+    if (m_bestiary.Contains(normalizedKey))
+    {
+        throw GameRuleException("Шаблон с ключом \"" + normalizedKey + "\" уже есть в бестиарии.");
+    }
+    if (name.empty())
+    {
+        throw InvalidStatException("Имя существа не может быть пустым.");
+    }
+
+    // Проверка корректности формулы костей до сохранения
+    RollDiceFormula(attackDice);
+
+    auto enemy =
+        std::make_unique<EnemyCreature>(str, dex, con, intel, wis, cha, name, maxHp, cr, xpReward, type, armorClass);
+    enemy->AddAbility(std::make_shared<AttackAbility>(attackName, attackDice, damageType, attackStat, true));
+
+    std::string desc = enemy->Describe();
+    m_bestiary.Register(normalizedKey, std::move(enemy));
+
+    return "В бестиарий добавлен новый шаблон [" + normalizedKey + "]: " + desc;
+}
