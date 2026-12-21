@@ -9,6 +9,7 @@ import java.util.List;
 public class Party {
     private String name;
     private final List<PlayerCharacter> members = new ArrayList<>();
+    public static final int MAX_MEMBERS = 10;
 
     public Party() {
         this("Отряд искателей приключений");
@@ -44,6 +45,10 @@ public class Party {
         return members.isEmpty();
     }
 
+    public boolean isFull() {
+        return members.size() >= MAX_MEMBERS;
+    }
+
     public int size() {
         return members.size();
     }
@@ -63,9 +68,15 @@ public class Party {
     }
 
     public void addCharacter(PlayerCharacter character) {
-        if (character != null && members.stream().noneMatch(m -> m == character)) {
-            members.add(character);
+        if (character == null || members.contains(character)) {
+            return;
         }
+        if (members.size() >= MAX_MEMBERS) {
+            throw new GameRuleException(
+                    "Невозможно добавить персонажа: в отряде не может быть больше " + MAX_MEMBERS + " участников."
+            );
+        }
+        members.add(character);
     }
 
     public void addCharacter(List<PlayerCharacter> characters) {
