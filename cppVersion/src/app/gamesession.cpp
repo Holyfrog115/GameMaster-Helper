@@ -557,7 +557,8 @@ std::string GameSession::EvaluateBattleOutcome()
         m_preparedEnemies.clear();
 
         std::ostringstream oss;
-        oss << "\n--- ПОБЕДА ОТРЯДА \"" << m_party.GetName() << "\" ---\n";
+        oss << ui::ClearScreen << ui::Bold << ui::Green << "=== ПОБЕДА ОТРЯДА \"" << m_party.GetName()
+            << "\" ===" << ui::Reset << "\n\n";
 
         Coins totalCoins{};
         int totalXp = 0;
@@ -595,8 +596,12 @@ std::string GameSession::EvaluateBattleOutcome()
         m_pendingRewards.clear();
         m_tracker.LogEvent("Поражение отряда. Все персонажи погибли.");
 
-        return "\n=== ПОРАЖЕНИЕ ОТРЯДА \"" + m_party.GetName() +
-               "\" ===\nВсе персонажи получили статус \"Мертв\". Для продолжения воскресите героев командой revive.";
+        std::ostringstream oss;
+        oss << ui::ClearScreen << ui::Bold << ui::Red << "=== ПОРАЖЕНИЕ ОТРЯДА \"" << m_party.GetName()
+            << "\" ===" << ui::Reset << "\n\n"
+            << ui::Yellow << "Все персонажи получили статус \"Мертв\"." << ui::Reset
+            << " Для продолжения воскресите героев командой " << ui::Cyan << "revive" << ui::Reset << ".";
+        return oss.str();
     }
 
     return "";
