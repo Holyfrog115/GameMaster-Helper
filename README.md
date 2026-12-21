@@ -24,4 +24,4 @@
 
 ### Java Версия
 
-`javac -d javaVersion/out $(find javaVersion/src/main/java -name "*.java") && java -cp javaVersion/out com.github.holyfrog115.gmhelper.Main`
+`chcp.com 65001 && java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -cp javaVersion/out com.github.holyfrog115.gmhelper.Main`
