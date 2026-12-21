@@ -1,4 +1,5 @@
 #include "app/cli.hpp"
+#include "common/consoleui.hpp"
 #include "common/exceptions.hpp"
 #include "common/utility.hpp"
 #include "engine/encountergenerator.hpp"
@@ -56,12 +57,55 @@ std::vector<std::string> CLI::Tokenize(const std::string& line)
 
 std::string CLI::FormatHelp() const
 {
-    std::ostringstream oss;
-    oss << "Доступные команды ведущего игры:\n";
-    for (const auto& [name, entry] : m_commands)
+    auto formatAliases = [this](const std::string& targetKey)
     {
-        oss << " - " << entry.usage << "\n      " << entry.description << "\n";
-    }
+        std::string targetLower = LowerString(targetKey);
+        std::string result;
+        for (const auto& [alias, target] : m_aliases)
+        {
+            if (LowerString(target) == targetLower)
+            {
+                if (!result.empty())
+                {
+                    result += ", ";
+                }
+                result += alias;
+            }
+        }
+        return result;
+    };
+
+    auto printGroup = [this, &formatAliases](std::ostringstream& oss, const std::string& title,
+                                             std::initializer_list<const char*> keys)
+    {
+        oss << ui::Bold << ui::Cyan << "\n[" << title << "]" << ui::Reset << "\n";
+        for (const char* key : keys)
+        {
+            if (auto it = m_commands.find(key); it != m_commands.end())
+            {
+                std::string aliases = formatAliases(key);
+                oss << "  " << ui::Yellow << it->second.usage << ui::Reset;
+                if (!aliases.empty())
+                {
+                    oss << ui::Dim << "  (сокращение: " << aliases << ")" << ui::Reset;
+                }
+                oss << "\n      " << it->second.description << "\n";
+            }
+        }
+    };
+
+    std::ostringstream oss;
+    oss << ui::Bold << "Доступные команды ведущего игры:" << ui::Reset;
+
+    printGroup(oss, "Отряд", {"loadDemo", "createParty", "addHero", "removeHero", "party", "revive"});
+    printGroup(oss, "Подготовка боя",
+               {"bestiary", "generateEncounter", "simulate", "enemies", "addEnemy", "addCustomEnemy", "removeEnemy",
+                "clearEnemies"});
+    printGroup(oss, "Бой",
+               {"startBattle", "status", "abilities", "use", "nextTurn", "deathSave", "condition", "damage", "heal",
+                "extremes", "log", "endBattle"});
+    printGroup(oss, "Общее", {"help", "exit"});
+
     return oss.str();
 }
 
@@ -296,6 +340,26 @@ void CLI::RegisterCommands()
                          int amount = std::stoi(args[2]);
                          return m_session.ApplyDirectHeal(args[1], amount);
                      }};
+
+    // В конце CLI::RegisterCommands():
+    RegisterAlias("s", "status");
+    RegisterAlias("a", "abilities");
+    RegisterAlias("u", "use");
+    RegisterAlias("n", "nextTurn");
+    RegisterAlias("d", "damage");
+    RegisterAlias("h", "heal");
+    RegisterAlias("ds", "deathSave");
+    RegisterAlias("sb", "startBattle");
+    RegisterAlias("eb", "endBattle");
+    RegisterAlias("ge", "generateEncounter");
+    RegisterAlias("p", "party");
+    RegisterAlias("e", "enemies");
+    RegisterAlias("q", "exit");
+}
+
+void CLI::RegisterAlias(const std::string& alias, const std::string& target)
+{
+    m_aliases[alias] = target;
 }
 
 void CLI::Run()
@@ -307,7 +371,7 @@ void CLI::Run()
     std::string line;
     while (m_running)
     {
-        std::cout << "> ";
+        std::cout << m_session.GetPrompt();
         if (!std::getline(std::cin, line))
         {
             break;
@@ -321,10 +385,17 @@ void CLI::Run()
                 continue;
             }
 
-            auto it = m_commands.find(tokens[0]);
+            std::string cmdName = tokens[0];
+            if (auto aliasIt = m_aliases.find(cmdName); aliasIt != m_aliases.end())
+            {
+                cmdName = aliasIt->second;
+            }
+
+            auto it = m_commands.find(cmdName);
             if (it == m_commands.end())
             {
-                std::cout << "Неизвестная команда: \"" << tokens[0] << "\". Введите \"help\".\n\n";
+                std::cout << ui::Red << "Неизвестная команда: \"" << tokens[0] << "\". Введите \"help\"." << ui::Reset
+                          << "\n\n";
                 continue;
             }
 

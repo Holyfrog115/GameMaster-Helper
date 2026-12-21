@@ -74,4 +74,5 @@ public:
     std::string ApplyDirectDamage(const std::string& targetName, int amount,
                                   DamageType damageType = DamageType::Bludgeoning);
     std::string ApplyDirectHeal(const std::string& targetName, int amount);
+    std::string GetPrompt() const;
 };

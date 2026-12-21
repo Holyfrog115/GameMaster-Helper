@@ -351,8 +351,7 @@ std::string GameSession::GenerateEncounter(CombatDifficulty difficulty)
     {
         oss << "  " << (i + 1) << ". " << m_preparedEnemies[i]->Describe() << "\n";
     }
-    oss << "Расчетный шанс победы отряда (" << m_encounterGenerator.GetSimulations() << " симуляций): " << std::fixed
-        << std::setprecision(1) << winChance << "%";
+    oss << "Расчетный шанс победы отряда: " << std::fixed << std::setprecision(1) << winChance << "%";
 
     return oss.str();
 }
@@ -467,9 +466,18 @@ std::string GameSession::StartBattle(const std::string& encounterName)
     m_tracker.StartCombat();
 
     std::ostringstream oss;
-    oss << m_tracker.FormatQueue();
-    auto actor = m_tracker.GetCurrentActor();
-    oss << "Текущий ход: " << actor->GetName() << " [Инициатива " << m_tracker.GetCurrentInitiative() << "]";
+    oss << ui::ClearScreen << m_tracker.FormatQueue();
+    if (auto actor = m_tracker.GetCurrentActor())
+    {
+        oss << "\n"
+            << ui::Yellow << "Текущий ход: " << actor->GetName() << " [Инициатива " << m_tracker.GetCurrentInitiative()
+            << "]" << ui::Reset << "\n";
+        if (actor->CanAct())
+        {
+            oss << GetCurrentActorAbilities();
+        }
+    }
+    return oss.str();
 
     return oss.str();
 }
@@ -736,19 +744,29 @@ std::string GameSession::NextTurn()
     {
         return turnInfo + outcome;
     }
+    if (!m_tracker.IsActive())
+    {
+        return turnInfo;
+    }
+
+    std::ostringstream oss;
+    oss << ui::ClearScreen << m_tracker.FormatQueue() << "\n" << ui::Yellow << turnInfo << ui::Reset;
 
     if (auto current = m_tracker.GetCurrentActor())
     {
-        if (auto* hero = dynamic_cast<PlayerCharacter*>(current.get()))
+        if (auto* hero = dynamic_cast<PlayerCharacter*>(current.get()); hero != nullptr && hero->IsUnconscious())
         {
-            if (hero->IsUnconscious())
-            {
-                turnInfo += "\nВнимание: " + hero->GetName() + " без сознания (0 HP). Выполните команду deathSave.";
-            }
+            oss << "\n"
+                << ui::Yellow << "Внимание: " << hero->GetName() << " без сознания (0 HP). Выполните команду deathSave."
+                << ui::Reset;
+        }
+        else if (current->CanAct())
+        {
+            oss << "\n" << GetCurrentActorAbilities();
         }
     }
 
-    return turnInfo;
+    return oss.str();
 }
 
 std::string GameSession::EndBattle()
@@ -977,4 +995,15 @@ std::string GameSession::ApplyDirectHeal(const std::string& targetName, int amou
         m_tracker.LogEvent(msg);
     }
     return msg;
+}
+
+std::string GameSession::GetPrompt() const
+{
+    if (!m_tracker.IsActive())
+    {
+        return std::string{ui::Dim} + "[Подготовка] " + ui::Reset + "> ";
+    }
+    auto actor       = m_tracker.GetCurrentActor();
+    std::string name = actor ? actor->GetName() : "?";
+    return std::string{ui::Cyan} + "[Р" + std::to_string(m_tracker.GetRound()) + " | " + name + "] " + ui::Reset + "> ";
 }

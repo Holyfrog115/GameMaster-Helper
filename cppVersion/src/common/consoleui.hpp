@@ -5,13 +5,14 @@
 
 namespace ui
 {
-inline constexpr const char* Reset  = "\033[0m";
-inline constexpr const char* Bold   = "\033[1m";
-inline constexpr const char* Dim    = "\033[2m";
-inline constexpr const char* Red    = "\033[31m";
-inline constexpr const char* Green  = "\033[32m";
-inline constexpr const char* Yellow = "\033[33m";
-inline constexpr const char* Cyan   = "\033[36m";
+inline constexpr const char* Reset       = "\033[0m";
+inline constexpr const char* Bold        = "\033[1m";
+inline constexpr const char* Dim         = "\033[2m";
+inline constexpr const char* Red         = "\033[31m";
+inline constexpr const char* Green       = "\033[32m";
+inline constexpr const char* Yellow      = "\033[33m";
+inline constexpr const char* Cyan        = "\033[36m";
+inline constexpr const char* ClearScreen = "\033[2J\033[H";
 
 // Подсчёт видимых символов в UTF-8 (игнорирует байты продолжения 10xxxxxx)
 inline std::size_t Utf8Length(std::string_view text)

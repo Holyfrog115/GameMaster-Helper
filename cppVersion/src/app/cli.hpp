@@ -30,10 +30,12 @@ private:
     GameSession& m_session;
     std::map<std::string, CommandEntry, CaseInsensitiveLess> m_commands;
     bool m_running = false;
+    std::map<std::string, std::string, CaseInsensitiveLess> m_aliases;
 
     void RegisterCommands();
     static std::vector<std::string> Tokenize(const std::string& line);
     std::string FormatHelp() const;
+    void RegisterAlias(const std::string& alias, const std::string& target);
 
 public:
     explicit CLI(GameSession& session);

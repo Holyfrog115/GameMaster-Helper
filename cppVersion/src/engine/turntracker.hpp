@@ -1,4 +1,5 @@
 #pragma once
+#include "common/consoleui.hpp"
 #include "common/exceptions.hpp"
 #include "model/basecreature.hpp"
 #include <algorithm>
@@ -302,12 +303,48 @@ public:
     std::string FormatQueue() const
     {
         std::ostringstream oss;
-        oss << "Очередь ходов \"" << m_encounterName << "\" (раунд " << m_round << "):\n";
+        oss << ui::Bold << ui::Cyan << "=== " << m_encounterName << " | Раунд " << m_round << " ===" << ui::Reset
+            << "\n";
+        oss << ui::Dim << "   #  Иниц  " << ui::PadRight("Имя", 22) << "  КЗ   Здоровье" << ui::Reset << "\n";
+
         for (std::size_t i = 0; i < m_entries.size(); ++i)
         {
-            bool current = m_isActive && (static_cast<std::ptrdiff_t>(i) == m_currentTurnIndex);
-            oss << (current ? " -> " : "    ") << (i + 1) << ". [Иниц. " << m_entries[i].initiative << "] "
-                << m_entries[i].creature->Describe() << "\n";
+            const auto& entry = m_entries[i];
+            const auto& c     = entry.creature;
+            bool current      = m_isActive && (static_cast<int>(i) == m_currentTurnIndex);
+
+            oss << (current ? (std::string{ui::Yellow} + ui::Bold + "-> ") : "   ");
+            oss << ui::PadLeft(std::to_string(i + 1), 2) << "  ";
+            oss << ui::PadLeft(std::to_string(entry.initiative), 4) << "  ";
+            oss << ui::PadRight(c->GetName(), 22) << "  ";
+            oss << ui::PadLeft(std::to_string(c->GetArmorClass()), 2) << "   ";
+            if (current)
+            {
+                oss << ui::Reset;
+            }
+
+            oss << ui::HealthBar(c->GetCurrentHp(), c->GetMaxHp()) << " " << c->GetCurrentHp() << "/" << c->GetMaxHp();
+
+            if (c->IsDefeated())
+            {
+                oss << " " << ui::Red << "[Мёртв]" << ui::Reset;
+            }
+            else if (c->GetCurrentHp() == 0)
+            {
+                oss << " " << ui::Yellow << "[Без сознания]" << ui::Reset;
+            }
+
+            if (!c->GetConditions().empty())
+            {
+                oss << " " << ui::Yellow;
+                for (const auto& cond : c->GetConditions())
+                {
+                    oss << "[" << cond.Describe() << "] ";
+                }
+                oss << ui::Reset;
+            }
+
+            oss << "\n";
         }
         return oss.str();
     }
