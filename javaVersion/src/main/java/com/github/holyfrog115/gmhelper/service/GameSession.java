@@ -20,6 +20,8 @@ import com.github.holyfrog115.gmhelper.model.Reward;
 import com.github.holyfrog115.gmhelper.model.TurnTracker;
 import com.github.holyfrog115.gmhelper.model.VulnerabilityDamagePolicy;
 import com.github.holyfrog115.gmhelper.repository.Bestiary;
+import com.github.holyfrog115.gmhelper.utils.ConsoleUI;
+import com.github.holyfrog115.gmhelper.utils.DiceUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -525,9 +527,20 @@ public class GameSession {
         }
 
         tracker.startCombat();
+
+        StringBuilder sb = new StringBuilder();
+        sb.append(ConsoleUI.CLEAR_SCREEN).append(tracker.formatQueue());
         BaseCreature actor = tracker.getCurrentActor();
-        return tracker.formatQueue() + "Текущий ход: " + actor.getName()
-                + " [Инициатива " + tracker.getCurrentInitiative() + "]";
+        if (actor != null) {
+            sb.append("\n")
+                    .append(ConsoleUI.YELLOW).append("Текущий ход: ").append(actor.getName())
+                    .append(" [Инициатива ").append(tracker.getCurrentInitiative()).append("]")
+                    .append(ConsoleUI.RESET).append("\n");
+            if (actor.canAct()) {
+                sb.append(getCurrentActorAbilities());
+            }
+        }
+        return sb.toString();
     }
 
     private BaseCreature findCombatant(String name) {
@@ -587,7 +600,9 @@ public class GameSession {
             preparedEnemies.clear();
 
             StringBuilder sb = new StringBuilder();
-            sb.append("\n--- ПОБЕДА ОТРЯДА \"").append(party.getName()).append("\" ---\n");
+            sb.append(ConsoleUI.CLEAR_SCREEN).append(ConsoleUI.BOLD).append(ConsoleUI.GREEN)
+                    .append("=== ПОБЕДА ОТРЯДА \"").append(party.getName()).append("\" ===")
+                    .append(ConsoleUI.RESET).append("\n\n");
 
             Coins totalCoins = Coins.ZERO;
             int totalXp = 0;
@@ -619,9 +634,11 @@ public class GameSession {
             preparedEnemies.clear();
             pendingRewards.clear();
             tracker.logEvent("Поражение отряда. Все персонажи погибли.");
-            return "\n=== ПОРАЖЕНИЕ ОТРЯДА \"" + party.getName()
-                    + "\" ===\nВсе персонажи получили статус \"Мертв\". "
-                    + "Для продолжения воскресите героев командой revive.";
+
+            return ConsoleUI.CLEAR_SCREEN + ConsoleUI.BOLD + ConsoleUI.RED
+                    + "=== ПОРАЖЕНИЕ ОТРЯДА \"" + party.getName() + "\" ===" + ConsoleUI.RESET + "\n\n"
+                    + ConsoleUI.YELLOW + "Все персонажи получили статус \"Мертв\"." + ConsoleUI.RESET
+                    + " Для продолжения воскресите героев командой " + ConsoleUI.CYAN + "revive" + ConsoleUI.RESET + ".";
         }
 
         return "";
@@ -725,18 +742,33 @@ public class GameSession {
         if (!tracker.isActive()) {
             throw new GameRuleException("Бой не активен.");
         }
+
         String turnInfo = tracker.nextTurn();
         String outcome = evaluateBattleOutcome();
         if (!outcome.isEmpty()) {
             return turnInfo + outcome;
         }
+        if (!tracker.isActive()) {
+            return turnInfo;
+        }
+
+        StringBuilder sb = new StringBuilder();
+        sb.append(ConsoleUI.CLEAR_SCREEN).append(tracker.formatQueue())
+                .append("\n").append(ConsoleUI.YELLOW).append(turnInfo).append(ConsoleUI.RESET);
 
         BaseCreature current = tracker.getCurrentActor();
-        if (current instanceof PlayerCharacter hero && hero.isUnconscious()) {
-            turnInfo += "\nВнимание: " + hero.getName()
-                    + " без сознания (0 HP). Выполните команду deathSave.";
+        if (current != null) {
+            if (current instanceof PlayerCharacter hero && hero.isUnconscious()) {
+                sb.append("\n").append(ConsoleUI.YELLOW)
+                        .append("Внимание: ").append(hero.getName())
+                        .append(" без сознания (0 HP). Выполните команду deathSave.")
+                        .append(ConsoleUI.RESET);
+            } else if (current.canAct()) {
+                sb.append("\n").append(getCurrentActorAbilities());
+            }
         }
-        return turnInfo;
+
+        return sb.toString();
     }
 
     public String endBattle() {
@@ -845,5 +877,62 @@ public class GameSession {
             tracker.logEvent(msg);
         }
         return msg;
+    }
+
+    public boolean isBattleActive() {
+        return tracker.isActive();
+    }
+
+    public boolean hasBestiaryKey(String key) {
+        return key != null && bestiary.contains(key.toLowerCase(Locale.ROOT));
+    }
+
+    public String clearParty() {
+        if (tracker.isActive()) {
+            throw new GameRuleException("Нельзя очищать отряд во время активного боя.");
+        }
+        if (party.isEmpty()) {
+            return "Отряд \"" + party.getName() + "\" и так пуст.";
+        }
+        int count = party.size();
+        party.clear();
+        return "Отряд \"" + party.getName() + "\" очищен (удалено персонажей: " + count + ").";
+    }
+
+    public String registerBestiaryEnemy(String key, String name, String type, int maxHp, int armorClass,
+                                        double cr, int xpReward, String attackName, String attackDice,
+                                        DamageType damageType, String attackStat,
+                                        int str, int dex, int con, int intel, int wis, int cha) {
+        String normalizedKey = (key != null) ? key.toLowerCase(Locale.ROOT) : "";
+        if (normalizedKey.isEmpty()) {
+            throw new InvalidStatException("Ключ шаблона не может быть пустым.");
+        }
+        if (bestiary.contains(normalizedKey)) {
+            throw new GameRuleException("Шаблон с ключом \"" + normalizedKey + "\" уже есть в бестиарии.");
+        }
+        if (name == null || name.isEmpty()) {
+            throw new InvalidStatException("Имя существа не может быть пустым.");
+        }
+
+        // Проверка корректности формулы костей до сохранения
+        DiceUtils.rollDiceFormula(attackDice);
+
+        EnemyCreature enemy = new EnemyCreature(
+                str, dex, con, intel, wis, cha, name, maxHp, cr, xpReward, type, armorClass);
+        enemy.addAbility(new AttackAbility(attackName, attackDice, damageType, attackStat, true));
+
+        String desc = enemy.describe();
+        bestiary.register(normalizedKey, enemy);
+
+        return "В бестиарий добавлен новый шаблон [" + normalizedKey + "]: " + desc;
+    }
+
+    public String getPrompt() {
+        if (!tracker.isActive()) {
+            return ConsoleUI.DIM + "[Подготовка] " + ConsoleUI.RESET + "> ";
+        }
+        BaseCreature actor = tracker.getCurrentActor();
+        String name = (actor != null) ? actor.getName() : "?";
+        return ConsoleUI.CYAN + "[Р" + tracker.getRound() + " | " + name + "] " + ConsoleUI.RESET + "> ";
     }
 }

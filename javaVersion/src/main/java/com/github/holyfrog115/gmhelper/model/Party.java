@@ -48,6 +48,10 @@ public class Party {
         return members.size();
     }
 
+    public void clear() {
+        members.clear();
+    }
+
     public Party cloneParty() {
         Party copy = new Party(name);
         for (PlayerCharacter member : members) {

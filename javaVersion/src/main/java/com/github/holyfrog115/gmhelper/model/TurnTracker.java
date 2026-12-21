@@ -1,6 +1,7 @@
 package com.github.holyfrog115.gmhelper.model;
 
 import com.github.holyfrog115.gmhelper.exception.GameRuleException;
+import com.github.holyfrog115.gmhelper.utils.ConsoleUI;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -246,14 +247,45 @@ public class TurnTracker<T extends BaseCreature> {
 
     public String formatQueue() {
         StringBuilder sb = new StringBuilder();
-        sb.append("Очередь ходов \"").append(encounterName)
-                .append("\" (раунд ").append(round).append("):\n");
+        sb.append(ConsoleUI.BOLD).append(ConsoleUI.CYAN)
+                .append("=== ").append(encounterName).append(" | Раунд ").append(round).append(" ===")
+                .append(ConsoleUI.RESET).append("\n");
+        sb.append(ConsoleUI.DIM)
+                .append("   #  Иниц  ").append(ConsoleUI.padRight("Имя", 22)).append("  КЗ   Здоровье")
+                .append(ConsoleUI.RESET).append("\n");
+
         for (int i = 0; i < entries.size(); i++) {
-            boolean current = isActive && (i == currentTurnIndex);
             Entry<T> entry = entries.get(i);
-            sb.append(current ? " -> " : "    ")
-                    .append(i + 1).append(". [Иниц. ").append(entry.initiative()).append("] ")
-                    .append(entry.creature().describe()).append("\n");
+            T c = entry.creature();
+            boolean current = isActive && (i == currentTurnIndex);
+
+            sb.append(current ? (ConsoleUI.YELLOW + ConsoleUI.BOLD + "-> ") : "   ");
+            sb.append(ConsoleUI.padLeft(String.valueOf(i + 1), 2)).append("  ");
+            sb.append(ConsoleUI.padLeft(String.valueOf(entry.initiative()), 4)).append("  ");
+            sb.append(ConsoleUI.padRight(c.getName(), 22)).append("  ");
+            sb.append(ConsoleUI.padLeft(String.valueOf(c.getArmorClass()), 2)).append("   ");
+            if (current) {
+                sb.append(ConsoleUI.RESET);
+            }
+
+            sb.append(ConsoleUI.healthBar(c.getCurrentHp(), c.getMaxHp()))
+                    .append(" ").append(c.getCurrentHp()).append("/").append(c.getMaxHp());
+
+            if (c.isDefeated()) {
+                sb.append(" ").append(ConsoleUI.RED).append("[Мёртв]").append(ConsoleUI.RESET);
+            } else if (c.getCurrentHp() == 0) {
+                sb.append(" ").append(ConsoleUI.YELLOW).append("[Без сознания]").append(ConsoleUI.RESET);
+            }
+
+            if (!c.getConditions().isEmpty()) {
+                sb.append(" ").append(ConsoleUI.YELLOW);
+                for (Condition cond : c.getConditions()) {
+                    sb.append("[").append(cond.describe()).append("] ");
+                }
+                sb.append(ConsoleUI.RESET);
+            }
+
+            sb.append("\n");
         }
         return sb.toString();
     }

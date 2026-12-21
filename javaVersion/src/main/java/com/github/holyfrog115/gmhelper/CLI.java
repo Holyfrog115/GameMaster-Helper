@@ -5,6 +5,8 @@ import com.github.holyfrog115.gmhelper.exception.InvalidStatException;
 import com.github.holyfrog115.gmhelper.model.DamageType;
 import com.github.holyfrog115.gmhelper.service.CombatDifficulty;
 import com.github.holyfrog115.gmhelper.service.GameSession;
+import com.github.holyfrog115.gmhelper.utils.ConsoleUI;
+import com.github.holyfrog115.gmhelper.utils.DiceUtils;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -21,7 +23,9 @@ public class CLI {
 
     private final GameSession session;
     private final Map<String, CommandEntry> commands = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String, String> aliases = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private boolean running = false;
+    private Scanner scanner;
 
     public CLI(GameSession session) {
         this.session = session;
@@ -58,13 +62,56 @@ public class CLI {
         return tokens;
     }
 
-    private String formatHelp() {
-        StringBuilder sb = new StringBuilder("Доступные команды ведущего игры:\n");
-        for (CommandEntry entry : commands.values()) {
-            sb.append(" - ").append(entry.usage())
-                    .append("\n      ").append(entry.description()).append("\n");
+    private String formatAliases(String targetKey) {
+        String targetLower = targetKey.toLowerCase(Locale.ROOT);
+        StringBuilder result = new StringBuilder();
+        for (Map.Entry<String, String> entry : aliases.entrySet()) {
+            if (entry.getValue().toLowerCase(Locale.ROOT).equals(targetLower)) {
+                if (!result.isEmpty()) {
+                    result.append(", ");
+                }
+                result.append(entry.getKey());
+            }
         }
+        return result.toString();
+    }
+
+    private void appendHelpGroup(StringBuilder sb, String title, String... keys) {
+        sb.append(ConsoleUI.BOLD).append(ConsoleUI.CYAN)
+                .append("\n[").append(title).append("]").append(ConsoleUI.RESET).append("\n");
+        for (String key : keys) {
+            CommandEntry entry = commands.get(key);
+            if (entry != null) {
+                String aliasStr = formatAliases(key);
+                sb.append("  ").append(ConsoleUI.YELLOW).append(entry.usage()).append(ConsoleUI.RESET);
+                if (!aliasStr.isEmpty()) {
+                    sb.append(ConsoleUI.DIM).append("  (сокращение: ").append(aliasStr).append(")")
+                            .append(ConsoleUI.RESET);
+                }
+                sb.append("\n      ").append(entry.description()).append("\n");
+            }
+        }
+    }
+
+    private String formatHelp() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(ConsoleUI.BOLD).append("Доступные команды ведущего игры:").append(ConsoleUI.RESET);
+
+        appendHelpGroup(sb, "Отряд",
+                "loadDemo", "createParty", "addHero", "removeHero", "clearParty", "party", "revive");
+        appendHelpGroup(sb, "Подготовка боя",
+                "bestiary", "generateEncounter", "simulate", "enemies", "addEnemy",
+                "addCustomEnemy", "removeEnemy", "clearEnemies");
+        appendHelpGroup(sb, "Бой",
+                "startBattle", "status", "abilities", "use", "nextTurn", "deathSave",
+                "condition", "damage", "heal", "extremes", "log", "endBattle");
+        appendHelpGroup(sb, "Общее", "help", "exit");
+
         return sb.toString();
+    }
+
+    private void registerAlias(String alias, String target) {
+        aliases.put(alias, target);
     }
 
     private void registerCommands() {
@@ -87,11 +134,15 @@ public class CLI {
 
         commands.put("addHero", new CommandEntry(
                 "addHero <имя> <класс> <уровень> <максHP> [КЗ] [СИЛ ЛОВ ТЕЛ ИНТ МУД ХАР]",
-                "Добавить персонажа игрока в отряд",
+                "Добавить персонажа игрока в отряд (без аргументов - пошаговый диалог)",
                 args -> {
+                    if (args.size() == 1) {
+                        return runAddHeroDialog();
+                    }
                     if (args.size() < 5) {
                         throw new InvalidStatException(
-                                "Использование: addHero <имя> <класс> <уровень> <максHP> [КЗ] [СИЛ ЛОВ ТЕЛ ИНТ МУД ХАР]");
+                                "Использование: addHero (диалог) или addHero <имя> <класс> "
+                                        + "<уровень> <максHP> [КЗ] [СИЛ ЛОВ ТЕЛ ИНТ МУД ХАР]");
                     }
                     int level = Integer.parseInt(args.get(3));
                     int maxHp = Integer.parseInt(args.get(4));
@@ -115,6 +166,10 @@ public class CLI {
                     }
                     return session.removeHero(args.get(1));
                 }));
+
+        commands.put("clearParty", new CommandEntry(
+                "clearParty", "Полностью очистить состав текущего отряда игроков",
+                args -> session.clearParty()));
 
         commands.put("party", new CommandEntry(
                 "party", "Показать состав и состояние отряда",
@@ -140,12 +195,11 @@ public class CLI {
                 args -> session.simulateEncounter()));
 
         commands.put("addEnemy", new CommandEntry(
-                "addEnemy <ключ_бестиария> [имя] [инициатива]",
-                "Добавить противника из бестиария в подготовку или как подкрепление в активный бой",
+                "addEnemy [ключ_бестиария] [имя] [инициатива]",
+                "Без аргументов — создать врага в бестиарии (диалог); с ключом - добавить врага из бестиария в бой",
                 args -> {
-                    if (args.size() < 2) {
-                        throw new InvalidStatException(
-                                "Использование: addEnemy <ключ_бестиария> [имя] [инициатива]");
+                    if (args.size() == 1) {
+                        return runAddEnemyDialog();
                     }
                     String customName = (args.size() >= 3) ? args.get(2) : "";
                     int customInit = (args.size() >= 4) ? Integer.parseInt(args.get(3)) : -1;
@@ -286,6 +340,23 @@ public class CLI {
                     int amount = Integer.parseInt(args.get(2));
                     return session.applyDirectHeal(args.get(1), amount);
                 }));
+
+        registerAlias("s", "status");
+        registerAlias("a", "abilities");
+        registerAlias("u", "use");
+        registerAlias("n", "nextTurn");
+        registerAlias("d", "damage");
+        registerAlias("h", "heal");
+        registerAlias("ds", "deathSave");
+        registerAlias("sb", "startBattle");
+        registerAlias("eb", "endBattle");
+        registerAlias("ge", "generateEncounter");
+        registerAlias("p", "party");
+        registerAlias("cp", "clearParty");
+        registerAlias("ce", "clearEnemies");
+        registerAlias("b", "bestiary");
+        registerAlias("e", "enemies");
+        registerAlias("q", "exit");
     }
 
     public void run() {
@@ -293,9 +364,10 @@ public class CLI {
         System.out.println("--- Помощник ведущего игры ---");
         System.out.println("Введите \"help\" для просмотра команд или \"loadDemo\" для быстрого старта.\n");
 
-        try (Scanner scanner = new Scanner(System.in, StandardCharsets.UTF_8)) {
+        try (Scanner sc = new Scanner(System.in, StandardCharsets.UTF_8)) {
+            this.scanner = sc;
             while (running) {
-                System.out.print("> ");
+                System.out.print(session.getPrompt());
                 if (!scanner.hasNextLine()) {
                     break;
                 }
@@ -307,9 +379,11 @@ public class CLI {
                         continue;
                     }
 
-                    CommandEntry entry = commands.get(tokens.get(0));
+                    String cmdName = aliases.getOrDefault(tokens.get(0), tokens.get(0));
+                    CommandEntry entry = commands.get(cmdName);
                     if (entry == null) {
-                        System.out.println("Неизвестная команда: \"" + tokens.get(0) + "\". Введите \"help\".\n");
+                        System.out.println(ConsoleUI.RED + "Неизвестная команда: \"" + tokens.get(0)
+                                + "\". Введите \"help\"." + ConsoleUI.RESET + "\n");
                         continue;
                     }
 
@@ -327,6 +401,291 @@ public class CLI {
                     System.out.println("[Ошибка] " + ex.getMessage() + "\n");
                 }
             }
+        } finally {
+            this.scanner = null;
         }
+    }
+
+    private static boolean isCancelCommand(String text) {
+        String lowered = text.toLowerCase(Locale.ROOT);
+        return lowered.equals("отмена") || lowered.equals("cancel");
+    }
+
+    private String promptString(String label, String defaultValue, boolean allowEmpty) {
+        while (true) {
+            System.out.print("  " + label);
+            if (defaultValue != null && !defaultValue.isEmpty()) {
+                System.out.print(ConsoleUI.DIM + " [по умолчанию: " + defaultValue + "]" + ConsoleUI.RESET);
+            } else if (allowEmpty) {
+                System.out.print(ConsoleUI.DIM + " [Enter - пропустить]" + ConsoleUI.RESET);
+            }
+            System.out.print(": ");
+
+            if (scanner == null || !scanner.hasNextLine()) {
+                return null;
+            }
+
+            String value = scanner.nextLine().trim();
+            if (isCancelCommand(value)) {
+                return null;
+            }
+            if (value.isEmpty()) {
+                if (defaultValue != null && !defaultValue.isEmpty()) {
+                    return defaultValue;
+                }
+                if (allowEmpty) {
+                    return "";
+                }
+                System.out.println(ConsoleUI.RED + "  Поле не может быть пустым." + ConsoleUI.RESET);
+                continue;
+            }
+            return value;
+        }
+    }
+
+    private String promptString(String label) {
+        return promptString(label, "", false);
+    }
+
+    private String promptString(String label, String defaultValue) {
+        return promptString(label, defaultValue, false);
+    }
+
+    private Integer promptInt(String label, Integer defaultValue, int minVal, int maxVal) {
+        while (true) {
+            System.out.print("  " + label);
+            if (defaultValue != null) {
+                System.out.print(ConsoleUI.DIM + " [по умолчанию: " + defaultValue + "]" + ConsoleUI.RESET);
+            }
+            System.out.print(": ");
+
+            if (scanner == null || !scanner.hasNextLine()) {
+                return null;
+            }
+
+            String value = scanner.nextLine().trim();
+            if (isCancelCommand(value)) {
+                return null;
+            }
+            if (value.isEmpty() && defaultValue != null) {
+                return defaultValue;
+            }
+
+            try {
+                int parsed = Integer.parseInt(value);
+                if (parsed < minVal || parsed > maxVal) {
+                    System.out.println(ConsoleUI.RED + "  Введите число от " + minVal + " до " + maxVal + "."
+                            + ConsoleUI.RESET);
+                    continue;
+                }
+                return parsed;
+            } catch (NumberFormatException ex) {
+                System.out.println(ConsoleUI.RED + "  Ожидалось целое число." + ConsoleUI.RESET);
+            }
+        }
+    }
+
+    private Double promptDouble(String label, Double defaultValue, double minVal, double maxVal) {
+        while (true) {
+            System.out.print("  " + label);
+            if (defaultValue != null) {
+                System.out.print(ConsoleUI.DIM + " [по умолчанию: " + defaultValue + "]" + ConsoleUI.RESET);
+            }
+            System.out.print(": ");
+
+            if (scanner == null || !scanner.hasNextLine()) {
+                return null;
+            }
+
+            String value = scanner.nextLine().trim();
+            if (isCancelCommand(value)) {
+                return null;
+            }
+            if (value.isEmpty() && defaultValue != null) {
+                return defaultValue;
+            }
+
+            try {
+                double parsed = Double.parseDouble(value);
+                if (parsed < minVal || parsed > maxVal) {
+                    System.out.println(ConsoleUI.RED + "  Введите число от " + minVal + " до " + maxVal + "."
+                            + ConsoleUI.RESET);
+                    continue;
+                }
+                return parsed;
+            } catch (NumberFormatException ex) {
+                System.out.println(ConsoleUI.RED + "  Ожидалось число (например, 0.5 или 2)." + ConsoleUI.RESET);
+            }
+        }
+    }
+
+    private String runAddHeroDialog() {
+        if (session.isBattleActive()) {
+            throw new GameRuleException("Нельзя изменять состав отряда во время активного боя.");
+        }
+
+        System.out.println(ConsoleUI.BOLD + ConsoleUI.CYAN + "\n=== Создание персонажа игрока ===" + ConsoleUI.RESET
+                + ConsoleUI.DIM + " (введите \"отмена\" для выхода)" + ConsoleUI.RESET);
+
+        String name = promptString("Имя персонажа");
+        if (name == null) {
+            return "Создание персонажа отменено.";
+        }
+
+        String heroClass = promptString("Класс (Воин / Варвар / Жрец / Маг / Плут)", "Воин");
+        if (heroClass == null) {
+            return "Создание персонажа отменено.";
+        }
+
+        Integer level = promptInt("Уровень (1–20)", 1, 1, 20);
+        if (level == null) {
+            return "Создание персонажа отменено.";
+        }
+
+        Integer maxHp = promptInt("Максимальное здоровье (HP)", 12, 1, 999);
+        if (maxHp == null) {
+            return "Создание персонажа отменено.";
+        }
+
+        Integer ac = promptInt("Класс защиты (КЗ)", 12, 1, 30);
+        if (ac == null) {
+            return "Создание персонажа отменено.";
+        }
+
+        String customStats = promptString("Задать характеристики вручную? (y/n)", "n");
+        if (customStats == null) {
+            return "Создание персонажа отменено.";
+        }
+
+        String ans = customStats.toLowerCase(Locale.ROOT);
+        if (ans.equals("д") || ans.equals("да") || ans.equals("y") || ans.equals("yes")) {
+            Integer str = promptInt("Сила (СИЛ, 1–20)", 12, 1, 20);
+            Integer dex = (str != null) ? promptInt("Ловкость (ЛОВ, 1–20)", 12, 1, 20) : null;
+            Integer con = (dex != null) ? promptInt("Телосложение (ТЕЛ, 1–20)", 12, 1, 20) : null;
+            Integer intel = (con != null) ? promptInt("Интеллект (ИНТ, 1–20)", 10, 1, 20) : null;
+            Integer wis = (intel != null) ? promptInt("Мудрость (МУД, 1–20)", 10, 1, 20) : null;
+            Integer cha = (wis != null) ? promptInt("Харизма (ХАР, 1–20)", 10, 1, 20) : null;
+
+            if (cha == null) {
+                return "Создание персонажа отменено.";
+            }
+            return session.addHero(name, heroClass, level, maxHp, ac, str, dex, con, intel, wis, cha);
+        }
+
+        return session.addHero(name, heroClass, level, maxHp, ac);
+    }
+
+    private String runAddEnemyDialog() {
+        System.out.println(ConsoleUI.BOLD + ConsoleUI.CYAN
+                + "\n=== Создание противника и добавление в бестиарий ===" + ConsoleUI.RESET
+                + ConsoleUI.DIM + " (введите \"отмена\" для выхода)" + ConsoleUI.RESET);
+
+        String key;
+        while (true) {
+            String inputKey = promptString("Ключ для бестиария (латиницей, например, dark_knight)");
+            if (inputKey == null) {
+                return "Создание противника отменено.";
+            }
+            String normalized = inputKey.toLowerCase(Locale.ROOT);
+            if (session.hasBestiaryKey(normalized)) {
+                System.out.println(ConsoleUI.RED + "  Ключ \"" + normalized + "\" уже занят. Выберите другой."
+                        + ConsoleUI.RESET);
+                continue;
+            }
+            key = normalized;
+            break;
+        }
+
+        String name = promptString("Название существа (например, Темный рыцарь)");
+        if (name == null) {
+            return "Создание противника отменено.";
+        }
+
+        String type = promptString("Тип существа (Гуманоид / Нежить / Зверь / Монстр / ...)", "Монстр");
+        Integer maxHp = (type != null) ? promptInt("Максимальное здоровье (HP)", 25, 1, 2000) : null;
+        Integer ac = (maxHp != null) ? promptInt("Класс защиты (КЗ)", 13, 1, 30) : null;
+        Double cr = (ac != null) ? promptDouble("Уровень опасности (CR)", 1.0, 0.0, 30.0) : null;
+        Integer xp = (cr != null) ? promptInt("Награда в опыте (XP)", 200, 0, 100000) : null;
+        if (xp == null) {
+            return "Создание противника отменено.";
+        }
+
+        String attackName = promptString("Название основной атаки", "Удар");
+        if (attackName == null) {
+            return "Создание противника отменено.";
+        }
+
+        String attackDice;
+        while (true) {
+            String inputDice = promptString("Кости урона (например, 1d8 или 2d6+3)", "1d8");
+            if (inputDice == null) {
+                return "Создание противника отменено.";
+            }
+            try {
+                DiceUtils.rollDiceFormula(inputDice);
+                attackDice = inputDice;
+                break;
+            } catch (InvalidStatException ex) {
+                System.out.println(ConsoleUI.RED + "  " + ex.getMessage() + ConsoleUI.RESET);
+            }
+        }
+
+        DamageType dmgType;
+        while (true) {
+            String rawType = promptString("Тип урона (рубящий / колющий / дробящий / огонь / холод / ...)", "рубящий");
+            if (rawType == null) {
+                return "Создание противника отменено.";
+            }
+            try {
+                dmgType = DamageType.parse(rawType);
+                break;
+            } catch (InvalidStatException ex) {
+                System.out.println(ConsoleUI.RED + "  " + ex.getMessage() + ConsoleUI.RESET);
+            }
+        }
+
+        String attackStat = promptString("Характеристика атаки (str / dex / con / int / wis / cha)", "str");
+        if (attackStat == null) {
+            return "Создание противника отменено.";
+        }
+
+        int str = 10, dex = 10, con = 10, intel = 10, wis = 10, cha = 10;
+        String customStats = promptString("Задать характеристики вручную? (y/n)", "n");
+        if (customStats == null) {
+            return "Создание противника отменено.";
+        }
+
+        String statsAns = customStats.toLowerCase(Locale.ROOT);
+        if (statsAns.equals("д") || statsAns.equals("да") || statsAns.equals("y") || statsAns.equals("yes")) {
+            Integer s = promptInt("Сила (СИЛ, 1–20)", 10, 1, 20);
+            Integer d = (s != null) ? promptInt("Ловкость (ЛОВ, 1–20)", 10, 1, 20) : null;
+            Integer c = (d != null) ? promptInt("Телосложение (ТЕЛ, 1–20)", 10, 1, 20) : null;
+            Integer i = (c != null) ? promptInt("Интеллект (ИНТ, 1–20)", 10, 1, 20) : null;
+            Integer w = (i != null) ? promptInt("Мудрость (МУД, 1–20)", 10, 1, 20) : null;
+            Integer h = (w != null) ? promptInt("Харизма (ХАР, 1–20)", 10, 1, 20) : null;
+            if (h == null) {
+                return "Создание противника отменено.";
+            }
+            str = s;
+            dex = d;
+            con = c;
+            intel = i;
+            wis = w;
+            cha = h;
+        }
+
+        String result = session.registerBestiaryEnemy(
+                key, name, type, maxHp, ac, cr, xp, attackName, attackDice, dmgType,
+                attackStat.toLowerCase(Locale.ROOT), str, dex, con, intel, wis, cha);
+
+        String spawnNow = promptString("Добавить этого противника сразу в текущее столкновение? (y/n)", "n");
+        if (spawnNow != null) {
+            String spawnAns = spawnNow.toLowerCase(Locale.ROOT);
+            if (spawnAns.equals("д") || spawnAns.equals("да") || spawnAns.equals("y") || spawnAns.equals("yes")) {
+                result += "\n" + session.addEnemyFromBestiary(key, "", -1);
+            }
+        }
+
+        return result;
     }
 }
